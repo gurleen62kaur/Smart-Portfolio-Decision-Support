@@ -1,4 +1,3 @@
-
 import yfinance as yf
 
 tickers = [
@@ -11,7 +10,7 @@ tickers = [
 data = yf.download(
     tickers,
     start="2015-01-01",
-    end="2024-12-31",
+    end="2025-01-01",
     auto_adjust=True,
     group_by="column",
     progress=True
@@ -24,4 +23,3 @@ print(sorted(set(data.columns.get_level_values(1))))
 data.to_csv("data/raw/stock_data.csv")
 
 print("\nDataset saved to data/raw/stock_data.csv")
-
