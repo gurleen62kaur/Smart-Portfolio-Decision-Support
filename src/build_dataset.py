@@ -97,9 +97,9 @@ def compute_features_wide(close: pd.DataFrame, volume: pd.DataFrame) -> pd.DataF
         ema26  = close[ticker].ewm(span=26, adjust=False).mean()
         line   = ema12 - ema26
         signal = line.ewm(span=9, adjust=False).mean()
-        macd_line[ticker]   = line
-        macd_signal[ticker] = signal
-        macd_hist[ticker]   = line - signal
+        macd_line[ticker]   = line / close[ticker]
+        macd_signal[ticker] = signal / close[ticker]
+        macd_hist[ticker]   = (line - signal) / close[ticker]
     frames["MACD_Line"]      = macd_line
     frames["MACD_Signal"]    = macd_signal
     frames["MACD_Histogram"] = macd_hist
