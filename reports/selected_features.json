@@ -1,0 +1,19 @@
+{
+  "selected_features": [
+    "Volume_Change",
+    "Bollinger_PctB",
+    "Momentum_1",
+    "Volatility_20",
+    "Momentum_20",
+    "RSI_14",
+    "Volatility_10",
+    "Momentum_5",
+    "Bollinger_Bandwidth",
+    "MACD_Line"
+  ],
+  "feature_count": 10,
+  "correlation_threshold": 0.9,
+  "correlation_rule": "Features are considered in descending absolute training-target correlation. For each pair with absolute feature correlation above 0.9, keep the feature with higher absolute training-target correlation and drop the other.",
+  "importance": "XGBoost feature_importances_ with importance_type='gain'",
+  "random_state": 42
+}

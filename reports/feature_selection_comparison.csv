@@ -1,0 +1,6 @@
+model,feature_count,validation_rmse,validation_mae,validation_directional_accuracy,notes,selected_equal_or_better_than_all
+All features,14,0.014735320593145975,0.010633454318078463,0.533015873015873,Fitted on train; validation used for early stopping and metrics.,False
+Post-correlation,13,0.014730053416508699,0.010631224557660296,0.533968253968254,Fitted on train; validation used for early stopping and metrics.,False
+Selected top features,10,0.014731623500578097,0.010631321697461846,0.5325396825396825,Fitted on train; validation used for early stopping and metrics.,False
+Naive baseline (train mean),0,0.014760346758127397,0.010644067739526876,0.533968253968254,Constant prediction from train target mean (0.0007831966676).,False
+Directional accuracy reference (50%),0,,,0.5,Reference rate only; not a fitted model.,False

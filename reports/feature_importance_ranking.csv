@@ -1,0 +1,14 @@
+rank,feature,gain_importance
+1,Volume_Change,0.100602
+2,Bollinger_PctB,0.09467773
+3,Momentum_1,0.09326298
+4,Volatility_20,0.08052782
+5,Momentum_20,0.077683315
+6,RSI_14,0.07446728
+7,Volatility_10,0.074235946
+8,Momentum_5,0.072977416
+9,Bollinger_Bandwidth,0.07081622
+10,MACD_Line,0.06804541
+11,Volume_Ratio_20,0.06737778
+12,MACD_Histogram,0.065121345
+13,Momentum_10,0.06020471
