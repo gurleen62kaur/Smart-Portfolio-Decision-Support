@@ -5,6 +5,8 @@ __pycache__/
 .env
 data/raw/
 data/processed/
+/data/predictions/
+/models/
 .ipynb_checkpoints/
 
 check_zip.py

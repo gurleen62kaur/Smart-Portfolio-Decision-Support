@@ -1,0 +1,21 @@
+{
+  "max_depth": 4,
+  "learning_rate": 0.03,
+  "min_child_weight": 10,
+  "n_estimators": 59,
+  "best_iteration": 58,
+  "validation_rmse": 0.014728822192577743,
+  "random_state": 42,
+  "selected_features": [
+    "Volume_Change",
+    "Bollinger_PctB",
+    "Momentum_1",
+    "Volatility_20",
+    "Momentum_20",
+    "RSI_14",
+    "Volatility_10",
+    "Momentum_5",
+    "Bollinger_Bandwidth",
+    "MACD_Line"
+  ]
+}
