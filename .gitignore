@@ -7,3 +7,5 @@ data/raw/
 data/processed/
 .ipynb_checkpoints/
 
+check_zip.py
+check_zip2.py
