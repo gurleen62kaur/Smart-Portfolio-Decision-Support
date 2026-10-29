@@ -216,10 +216,7 @@ for name, df in [("train", train), ("val", val), ("test", test)]:
     ok(f"{name} tickers", f"{len(found)} tickers")
 
 # -- Summary ------------------------------------------------------------------
-print("\n" + "=" * 65)
+
 print("SUMMARY TABLE")
-print("=" * 65)
 print(pd.DataFrame(results).to_string(index=False))
-print("\n" + "=" * 65)
 print(f"ALL {len(results)} CHECKS PASSED")
-print("=" * 65)

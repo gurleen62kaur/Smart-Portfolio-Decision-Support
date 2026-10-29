@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 from ta.momentum import RSIIndicator
 
-# ΓöÇΓöÇ Paths ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+# ΓöÇΓöÇ Paths 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 RAW_DIR     = PROJECT_DIR / "data" / "raw"
 OUT_DIR     = PROJECT_DIR / "data" / "processed"
@@ -46,11 +46,8 @@ TRAIN_START, TRAIN_END = "2015-01-01", "2020-12-31"
 VAL_START,   VAL_END   = "2021-01-01", "2021-12-31"
 TEST_START,  TEST_END  = "2022-01-01", "2024-12-31"
 
-# ΓöÇΓöÇ Load raw data ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-print("=" * 60)
+# ΓöÇΓöÇ Load raw data 
 print("LOADING RAW DATA")
-print("=" * 60)
-
 raw = pd.read_csv(
     RAW_DIR / "stock_data.csv",
     header=[0, 1],
@@ -133,7 +130,6 @@ def compute_features_wide(close: pd.DataFrame, volume: pd.DataFrame) -> pd.DataF
     return combined
 
 
-# ΓöÇΓöÇ Compute features over full history ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 print("\nComputing features over full history ...")
 features_wide = compute_features_wide(close, volume)
 print(f"Feature matrix shape (wide): {features_wide.shape}")
@@ -141,12 +137,10 @@ print(f"Feature matrix shape (wide): {features_wide.shape}")
 FEATURE_NAMES = features_wide.columns.get_level_values("feature").unique().tolist()
 print(f"Features ({len(FEATURE_NAMES)}): {FEATURE_NAMES}")
 
-# ΓöÇΓöÇ Compute target per ticker ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 # target_t = return on day t+1 = (close_{t+1} - close_t) / close_t
 # Computed as pct_change shifted back by 1, so row t gets tomorrow's return.
 target_wide = close.pct_change(fill_method=None).shift(-1)  # (date, ticker)
 
-# ΓöÇΓöÇ Reshape to long format ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 print("\nReshaping to long format ...")
 
 long_rows = []
@@ -176,10 +170,8 @@ long_df.index.name = "date"
 print(f"Long format shape (before split/dropna): {long_df.shape}")
 print(f"Columns: date (index), ticker, {len(FEATURE_NAMES)} features, target")
 
-# ΓöÇΓöÇ Split by date ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-print("\n" + "=" * 60)
+
 print("SPLITTING BY DATE")
-print("=" * 60)
 
 train_df = long_df.loc[TRAIN_START:TRAIN_END]
 val_df   = long_df.loc[VAL_START:VAL_END]
@@ -192,11 +184,6 @@ print(f"Val   (before dropna) : {val_df.shape}  "
 print(f"Test  (before dropna) : {test_df.shape}  "
       f"[{test_df.index.min().date()} ΓåÆ {test_df.index.max().date()}]")
 
-# ΓöÇΓöÇ Drop warm-up NaN rows ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-# NaNs arise from rolling windows (max lookback = 20 days for Bollinger /
-# Volatility_20 / Momentum_20).  Because we compute over full history, these
-# only affect the very first ~20 rows at the start of the full dataset ΓÇö
-# well before the train period begins ΓÇö so virtually no rows are dropped.
 
 feature_cols = FEATURE_NAMES + ["target"]
 
@@ -204,9 +191,7 @@ train_clean = train_df.dropna(subset=feature_cols)
 val_clean   = val_df.dropna(subset=feature_cols)
 test_clean  = test_df.dropna(subset=feature_cols)
 
-print("\n" + "=" * 60)
 print("AFTER DROPPING WARM-UP NaN ROWS")
-print("=" * 60)
 print(f"Train : {train_clean.shape}  "
       f"(dropped {len(train_df) - len(train_clean)} rows)")
 print(f"Val   : {val_clean.shape}  "
@@ -214,10 +199,8 @@ print(f"Val   : {val_clean.shape}  "
 print(f"Test  : {test_clean.shape}  "
       f"(dropped {len(test_df) - len(test_clean)} rows)")
 
-# ΓöÇΓöÇ Sanity checks ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-print("\n" + "=" * 60)
+
 print("SANITY CHECKS")
-print("=" * 60)
 
 for name, df in [("Train", train_clean), ("Val", val_clean), ("Test", test_clean)]:
     nulls = int(df.isna().sum().sum())
@@ -232,10 +215,8 @@ for name, df in [("Train", train_clean), ("Val", val_clean), ("Test", test_clean
     print(f"  Tickers        : {len(tck)}  {tck}")
     print(f"  Date range     : {df.index.min().date()} ΓåÆ {df.index.max().date()}")
 
-# ΓöÇΓöÇ Save ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-print("\n" + "=" * 60)
+
 print("SAVING")
-print("=" * 60)
 
 train_clean.to_csv(OUT_DIR / "train_long.csv")
 val_clean.to_csv(OUT_DIR / "val_long.csv")
@@ -245,6 +226,5 @@ print(f"Saved train_long.csv  ΓåÆ {OUT_DIR / 'train_long.csv'}")
 print(f"Saved val_long.csv    ΓåÆ {OUT_DIR / 'val_long.csv'}")
 print(f"Saved test_long.csv   ΓåÆ {OUT_DIR / 'test_long.csv'}")
 
-print("\n" + "=" * 60)
+
 print("BUILD DATASET COMPLETE")
-print("=" * 60)
