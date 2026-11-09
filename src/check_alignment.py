@@ -1,4 +1,4 @@
-"""Validate new split alignment, chronology, and numeric completeness."""
+
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -6,7 +6,7 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_DIR / "data" / "processed" / "long"
 
 def check_alignment() -> dict[str, dict[str, object]]:
-    frames = {name: pd.read_csv(DATA_DIR / f"{name}_scaled_new.csv", index_col=0, parse_dates=True) for name in ("train", "val", "test")}
+    frames = {name: pd.read_csv(DATA_DIR / f"{name}_scaled.csv", index_col=0, parse_dates=True) for name in ("train", "val", "test")}
     features = [c for c in frames["train"].columns if c not in ("ticker", "target")]
     summary = {}
     seen_dates: set[pd.Timestamp] = set()

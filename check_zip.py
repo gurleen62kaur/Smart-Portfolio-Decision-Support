@@ -1,7 +1,7 @@
 import pandas as pd, joblib, os
 
 base = "data/processed/long"
-print(os.listdir(base))          # long/long nahi hona chahiye
+print(os.listdir(base))         
 
 tr = pd.read_csv(f"{base}/train_scaled.csv", index_col=0, parse_dates=True)
 va = pd.read_csv(f"{base}/val_scaled.csv", index_col=0, parse_dates=True)

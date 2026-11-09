@@ -11,3 +11,11 @@ data/processed/
 
 check_zip.py
 check_zip2.py
+
+old_artifacts_snapshot_new.json
+gru_lgbm_cells_dump.txt
+notebook_cells_dump.txt
+check_zip.py
+check_zip2.py
+_regen_dump.py
+_gru.py

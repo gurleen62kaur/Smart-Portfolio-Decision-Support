@@ -1,0 +1,26 @@
+{
+  "window": 10,
+  "hidden_size": 32,
+  "dropout": 0.1,
+  "best_epoch": 1,
+  "best_val_loss_scaled": 1.9255534410476685,
+  "val_rmse": 0.020289374619283942,
+  "learning_rate": 0.001,
+  "seed": 42,
+  "device": "cuda",
+  "selected_features": [
+    "Volume_Change",
+    "Bollinger_PctB",
+    "Momentum_1",
+    "Volatility_20",
+    "Momentum_20",
+    "RSI_14",
+    "Volatility_10",
+    "Momentum_5",
+    "Bollinger_Bandwidth",
+    "MACD_Line"
+  ],
+  "best_val_rmse": 0.020289374619283942,
+  "train_rows_dropped": 225,
+  "train_sequences": 43400
+}

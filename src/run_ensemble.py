@@ -1,4 +1,4 @@
-"""Build and evaluate validation-weighted XGBoost/LSTM ensembles."""
+
 
 from __future__ import annotations
 
@@ -38,11 +38,11 @@ def _column_map(frame: pd.DataFrame, path: Path) -> dict[str, str]:
 
 
 def _load_predictions(model: str, split: str) -> pd.DataFrame:
-    path = PREDICTION_DIR / f"{model}_{split}_new.csv"
+    path = PREDICTION_DIR / f"{model}_{split}.csv"
     if not path.is_file():
         raise FileNotFoundError(
             f"Missing required {model} {split} predictions: {path}. "
-            "Run the matching *_new.ipynb prediction cell first."
+            "Run the matching *.ipynb prediction cell first."
         )
 
     raw = pd.read_csv(path)
@@ -74,7 +74,7 @@ def _load_predictions(model: str, split: str) -> pd.DataFrame:
 
 
 def _load_split_truth(split: str) -> tuple[pd.DataFrame, dict[tuple[pd.Timestamp, str], int]]:
-    path = SCALED_DIR / f"{split}_scaled_new.csv"
+    path = SCALED_DIR / f"{split}_scaled.csv"
     if not path.is_file():
         raise FileNotFoundError(f"Missing scaled {split} split: {path}")
     original = pd.read_csv(path, index_col=0, parse_dates=True)
@@ -208,7 +208,6 @@ def _pair_split(
 
 
 def _fit_validation_weight(validation: pd.DataFrame) -> float:
-    """Return the constrained XGBoost weight minimizing validation MSE."""
     xgb_pred = validation["y_pred_xgb"].to_numpy(dtype=float)
     lstm_pred = validation["y_pred_lstm"].to_numpy(dtype=float)
     actual = validation["y_true"].to_numpy(dtype=float)
@@ -317,14 +316,14 @@ def main() -> None:
         output = output[
             ["Date", "Ticker", "Split", "y_true", "y_pred_equal", "y_pred_opt", "row_idx"]
         ].sort_values(KEY_COLUMNS, kind="stable").reset_index(drop=True)
-        output_path = ENSEMBLE_DIR / f"ensemble_{split}_new.csv"
+        output_path = ENSEMBLE_DIR / f"ensemble_{split}.csv"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output.to_csv(output_path, index=False)
         print(f"Wrote {output_path.relative_to(PROJECT_DIR)} ({len(output):,} rows)")
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     metrics_frame = pd.DataFrame(metrics)
-    metrics_path = REPORT_DIR / "ensemble_metrics_new.csv"
+    metrics_path = REPORT_DIR / "ensemble_metrics.csv"
     metrics_frame.to_csv(metrics_path, index=False)
     print(f"Wrote {metrics_path.relative_to(PROJECT_DIR)}")
 
