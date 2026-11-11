@@ -3,9 +3,6 @@
 __pycache__/
 *.pyc
 .env
-data/raw/
-data/processed/
-/data/predictions/
 /models/
 .ipynb_checkpoints/
 
