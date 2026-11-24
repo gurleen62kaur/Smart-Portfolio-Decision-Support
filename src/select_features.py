@@ -31,7 +31,7 @@ def correlation_filter(train: pd.DataFrame, feature_cols: list[str]) -> tuple[li
     return kept, pd.DataFrame(drops), target_corr
 
 def load(name: str) -> pd.DataFrame:
-    frame = pd.read_csv(DATA_DIR / f"{name}_scaled_new.csv", index_col=0, parse_dates=True)
+    frame = pd.read_csv(DATA_DIR / f"{name}_scaled.csv", index_col=0, parse_dates=True)
     return frame.loc[frame[TICKER_COL] != "SPY"].copy()
 
 def legacy_ranking(kept: list[str]) -> list[str]:
