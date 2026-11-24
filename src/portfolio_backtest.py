@@ -22,9 +22,11 @@ OUT = Path(__file__).resolve().parent.parent / "reports" / "portfolio"
 STRATS = ["1/N", "MinVar", "ClassicalMV", "PSO+Ensemble", "SLSQP+Ensemble"]
 
 
-def run(quick=False):
-    OUT.mkdir(parents=True, exist_ok=True)
-    pso_kw = dict(n_particles=60, iters=100) if quick else dict(n_particles=150, iters=400)
+def run(quick=False, seed=42):
+    # seed 42 = the main results; any other seed writes to its own folder so nothing is overwritten
+    out = OUT if seed == 42 else OUT / f"seed_{seed}"
+    out.mkdir(parents=True, exist_ok=True)
+    pso_kw = dict(n_particles=60, iters=100, seed=seed) if quick else dict(n_particles=150, iters=400, seed=seed)
 
     close = load_prices()
     mu_df, real_df = load_forecasts("test")
@@ -87,19 +89,21 @@ def run(quick=False):
         gross.loc[d, "SPY"] = spy.loc[d]
         net.loc[d, "SPY"] = spy.loc[d] - (COST if i == 0 else 0.0)   # one purchase, then hold
 
-    gross.to_csv(OUT / "daily_returns_gross.csv")
-    net.to_csv(OUT / "daily_returns_net.csv")
-    pd.DataFrame(turn_rows).set_index("date").to_csv(OUT / "turnover.csv")
-    pd.DataFrame(weight_rows).to_csv(OUT / "weights.csv", index=False)
-    pd.DataFrame(gap_rows).set_index("date").to_csv(OUT / "pso_vs_slsqp.csv")
+    gross.to_csv(out / "daily_returns_gross.csv")
+    net.to_csv(out / "daily_returns_net.csv")
+    pd.DataFrame(turn_rows).set_index("date").to_csv(out / "turnover.csv")
+    pd.DataFrame(weight_rows).to_csv(out / "weights.csv", index=False)
+    pd.DataFrame(gap_rows).set_index("date").to_csv(out / "pso_vs_slsqp.csv")
     return gross, net, pd.DataFrame(turn_rows).set_index("date"), pd.DataFrame(gap_rows).set_index("date")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="fewer PSO particles/iterations for a fast test")
+    ap.add_argument("--seed", type=int, default=42, help="PSO seed; 42 = main results, others go to reports/portfolio/seed_N")
     args = ap.parse_args()
-    gross, net, turn, gap = run(quick=args.quick)
+    gross, net, turn, gap = run(quick=args.quick, seed=args.seed)
+    print(f"\nPSO seed used: {args.seed}")
 
     print("\nQuick summary on the test period (annualised, 252 days, no risk-free rate):")
     print(f"{'strategy':16s} {'ret(net)':>9s} {'vol':>7s} {'Sharpe':>7s} {'cum(net)':>9s} "
