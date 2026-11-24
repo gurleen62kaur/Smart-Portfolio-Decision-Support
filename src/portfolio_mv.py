@@ -42,19 +42,11 @@ def project_batch(X, cap=CAP, iters=100):
 def slsqp_mv(mu, S, w_prev, lam=LAM, c=COST, cap=CAP):
     """Exact solver. The cost term |w - w_prev| is handled with helper
     variables t >= |w - w_prev| (two simple inequality constraints), which
-    SLSQP solves reliably. Objective scaled by 1e4 so numbers are well sized.
-    Starts from the nearest valid portfolio to w_prev (drifted weights can sit
-    slightly above the cap) and retries with a looser tolerance if the line
-    search stalls."""
-    n, K = len(mu), 1e4
-    f = lambda z: K * (-(z[:n] @ mu) + lam * (z[:n] @ S @ z[:n]) + c * z[n:].sum())
-
-    def grad(z):
-        g = np.zeros(2 * n)
-        g[:n] = K * (-mu + 2 * lam * S @ z[:n])
-        g[n:] = K * c
-        return g
-
+    SLSQP solves reliably. Starts from the nearest valid portfolio to w_prev
+    (drifted weights can sit slightly above the cap). If SLSQP's line search
+    stalls, it retries with a looser tolerance and then a smaller objective
+    scale; the first setting is the default, so normal results are unchanged."""
+    n = len(mu)
     I = np.eye(n)
     cons = [
         {"type": "eq", "fun": lambda z: z[:n].sum() - 1,
@@ -66,7 +58,17 @@ def slsqp_mv(mu, S, w_prev, lam=LAM, c=COST, cap=CAP):
     ]
     w0 = project_capped_simplex(w_prev, cap)
     z0 = np.r_[w0, np.abs(w0 - w_prev)]
-    for ftol in (1e-9, 1e-8, 1e-7):
+    for ftol, K in ((1e-9, 1e4), (1e-8, 1e4), (1e-7, 1e4),
+                    (1e-7, 1e3), (1e-6, 1e3), (1e-6, 1e2)):
+        def f(z, K=K):
+            return K * (-(z[:n] @ mu) + lam * (z[:n] @ S @ z[:n]) + c * z[n:].sum())
+
+        def grad(z, K=K):
+            g = np.zeros(2 * n)
+            g[:n] = K * (-mu + 2 * lam * S @ z[:n])
+            g[n:] = K * c
+            return g
+
         res = minimize(f, z0, jac=grad, constraints=cons, method="SLSQP",
                        bounds=[(0, cap)] * n + [(0, None)] * n,
                        options={"ftol": ftol, "maxiter": 3000})
@@ -76,7 +78,7 @@ def slsqp_mv(mu, S, w_prev, lam=LAM, c=COST, cap=CAP):
     raise RuntimeError(res.message)
 
 def pso_mv(mu, S, w_prev, lam=LAM, c=COST, cap=CAP,
-           n_particles=150, iters=400, seed=42):
+           n_particles=150, iters=400, seed=42, history=None):
     """Particle swarm. Fixed seed. Every particle is projected to the feasible
     set after every move. Starts include w_prev and 1/N."""
     rng = np.random.default_rng(seed)
@@ -100,6 +102,8 @@ def pso_mv(mu, S, w_prev, lam=LAM, c=COST, cap=CAP,
         better = f > pf
         pbest[better], pf[better] = X[better], f[better]
         g = pbest[pf.argmax()].copy()
+        if history is not None:
+            history.append(float(pf.max()))
     return g
 
 
