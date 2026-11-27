@@ -3,5 +3,7 @@ yfinance
 pandas
 numpy
 scikit-learn
-
 ta
+scipy
+matplotlib
+cvxpy
