@@ -321,11 +321,9 @@ The ensemble notebook additionally generates:
 
 3. **Ensemble Value**: The ensemble provides marginal improvement on validation but essentially matches XGBoost on test. This is common when one model dominates — ensemble adds robustness but not substantial performance gain.
 
-4. **Neural Net Early Stopping**: Both LSTM and GRU stop at epoch 1, indicating the 10-feature signal is captured quickly. Further training leads to overfitting.
+4. **LightGBM Inversion**: LightGBM had negative IC on validation (signal inverted during 2022 bear market) but recovered on test. This highlights the importance of Bayesian averaging over point estimates.
 
-5. **LightGBM Inversion**: LightGBM had negative IC on validation (signal inverted during 2022 bear market) but recovered on test. This highlights the importance of Bayesian averaging over point estimates.
-
-6. **Weight Uncertainty**: Wide 90% intervals in Bayesian weights ([0%, 100%] for several models) reflect high regime dependence — different models dominate different market conditions.
+5. **Weight Uncertainty**: Wide 90% intervals in Bayesian weights ([0%, 100%] for several models) reflect high regime dependence — different models dominate different market conditions.
 
 ---
 
