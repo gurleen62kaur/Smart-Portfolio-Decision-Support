@@ -1,354 +1,1503 @@
-# Smart Portfolio Decision Support 
+# Smart Portfolio Decision Support System
 
-A machine learning-based stock return prediction system for portfolio optimization. This project implements a 5-component ensemble model (XGBoost, LightGBM, LSTM, GRU, and train-mean baseline) with Bayesian bootstrap weighting to forecast next-day returns for 25 S&P 500 stocks.
+<div align="center">
 
----
+**Machine Learning-Driven Stock Return Prediction and Portfolio Optimization**
 
-##  Project Overview
+[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![License](https://img.shields.io/badge/License-Educational-green.svg)](LICENSE)
 
-**Goal**: Predict next-day stock returns using technical indicators and ensemble machine learning models to support portfolio allocation decisions.
+*An end-to-end quantitative trading system combining ensemble machine learning models with particle swarm optimization for portfolio allocation*
 
-**Key Features**:
-- **Data**: 25 S&P 500 stocks (2015-2024), 10 engineered technical features
-- **Models**: 4 ML models (XGBoost, LightGBM, LSTM, GRU) + train-mean baseline
-- **Ensemble**: Bayesian bootstrap weighted blending with SLSQP optimization
-- **Evaluation**: RMSE, MAE, Directional Accuracy, Information Coefficient (IC)
-- **Split**: 70/15/15 chronological split (train/val/test) with no data leakage
+</div>
 
 ---
 
-##  Data Split
+## 📋 Table of Contents
 
-The project uses a **70/15/15 chronological split** without data leakage:
-
-| Split | Date Range | Trading Days | Rows (25 stocks) |
-|-------|-----------|-------------|------------------|
-| **Train** | 2015-02-02 → 2022-01-04 | 1,745 | 43,625 |
-| **Validation** | 2022-01-06 → 2023-07-03 | 373 | 9,325 |
-| **Test** | 2023-07-06 → 2024-12-30 | 375 | 9,375 |
-| **Total** | 2015-02-02 → 2024-12-30 | 2,493 | 62,325 |
-
-**Features**: 10 technical indicators selected via correlation analysis and XGBoost feature importance:
-- Volume_Change, Bollinger_PctB, Momentum_1, Volatility_20, Momentum_20
-- RSI_14, Volatility_10, Momentum_5, Bollinger_Bandwidth, MACD_Line
-
-**Target**: Next-day return (pct_change of adjusted close)
-
----
-
-##  Model Architecture
-
-### Individual Models
-
-| Model | Type | Key Hyperparameters |
-|-------|------|---------------------|
-| **XGBoost** | Gradient Boosted Trees | `max_depth=5`, `lr=0.05`, `min_child_weight=10`, `n_estimators=4` |
-| **LightGBM** | Gradient Boosted Trees | `max_depth=5`, `lr=0.01`, `min_child_samples=50`, `num_leaves=31`, `n_estimators=6` |
-| **LSTM** | Recurrent Neural Net | `window=10`, `hidden=32`, `dropout=0.3`, `epochs=1` (early stop) |
-| **GRU** | Recurrent Neural Net | `window=10`, `hidden=32`, `dropout=0.1`, `epochs=1` (early stop) |
-
-All models trained on 10 selected features with time-series aware validation and no look-ahead bias.
-
-### Ensemble Model
-
-The final ensemble uses **two blending approaches**:
-
-1. **SLSQP Point Estimate**: Convex quadratic programming to minimize validation MSE
-   - Finds optimal weights constrained to sum to 1.0
-   - Strongly prefers XGBoost (80.1% weight) on validation period
-
-2. **Bayesian Bootstrap** (used for final predictions): 
-   - 300 Dirichlet draws resampling over validation dates
-   - Produces posterior distribution of weights
-   - Final weights: XGBoost 39.2%, GRU 22.7%, Train Mean 24.0%, LSTM 9.0%, LightGBM 5.1%
-
-The Bayesian approach spreads weight across all models, providing robustness against overfitting to the validation period.
+- [Project Overview](#-project-overview)
+- [End-to-End Workflow](#-end-to-end-workflow)
+- [Dataset Collection](#-dataset-collection)
+- [Data Preprocessing](#-data-preprocessing)
+  - [Dataset Splitting](#dataset-splitting)
+  - [Feature Engineering](#feature-engineering)
+  - [Feature Selection](#feature-selection)
+  - [Winsorization and Scaling](#winsorization-and-scaling)
+- [Exploratory Data Analysis](#-exploratory-data-analysis)
+- [Machine Learning Models](#-machine-learning-models)
+  - [XGBoost](#1-xgboost-gradient-boosting)
+  - [LightGBM](#2-lightgbm-gradient-boosting)
+  - [LSTM](#3-lstm-recurrent-neural-network)
+  - [GRU](#4-gru-recurrent-neural-network)
+- [Ensemble Model](#-ensemble-model)
+  - [SLSQP Optimization](#slsqp-point-estimate)
+  - [Bayesian Bootstrap](#bayesian-bootstrap-uncertainty-quantification)
+- [Portfolio Optimization](#-portfolio-optimization)
+  - [Optimization Methods](#optimization-methods)
+  - [PSO Configuration](#pso-particle-swarm-optimization)
+  - [SLSQP Portfolio Optimization](#slsqp-portfolio-optimization)
+- [Backtesting](#-backtesting)
+- [Strategy Comparison](#-strategy-comparison)
+- [Statistical Significance Analysis](#-statistical-significance-analysis)
+- [Market Regime Analysis](#-market-regime-analysis)
+- [Key Results and Findings](#-key-results-and-findings)
+- [Limitations and Future Scope](#-limitations-and-future-scope)
+- [Project Structure](#-project-structure)
+- [Installation and Execution](#-installation-and-execution)
+- [Technologies Used](#-technologies-used)
+- [Contributors](#-contributors)
 
 ---
 
-##  Results
+## 🎯 Project Overview
 
-### Validation Split Performance (2022-01-06 to 2023-07-03)
+### Problem Statement
 
-| Model | RMSE ↓ | MAE ↓ | Dir. Acc. ↑ | IC Mean ↑ | IC Mean/Std ↑ |
-|-------|--------|-------|-------------|-----------|---------------|
-| **XGBoost** | **0.020276** | 0.014115 | **50.51%** | **0.00649** | **0.02329** |
-| LightGBM | 0.020280 | **0.014113** | 50.48% | -0.00879 | -0.03249 |
-| LSTM | 0.020289 | 0.014122 | 50.07% | 0.01149 | 0.03542 |
-| GRU | 0.020289 | 0.014125 | 50.21% | 0.00257 | 0.00815 |
-| **Ensemble (Bayesian)** | 0.020277 | 0.014113 | **50.54%** | 0.01034 | 0.03278 |
+Traditional portfolio management relies heavily on historical returns and simple diversification strategies. This project develops an **intelligent portfolio decision support system** that:
 
-### Test Split Performance (2023-07-06 to 2024-12-30)
+1. **Predicts stock returns** using ensemble machine learning models trained on technical indicators
+2. **Optimizes portfolio allocation** using advanced optimization techniques (PSO and SLSQP)
+3. **Evaluates performance** through comprehensive backtesting with transaction costs and market regime analysis
 
-| Model | RMSE ↓ | MAE ↓ | Dir. Acc. ↑ | IC Mean ↑ | IC Mean/Std ↑ |
-|-------|--------|-------|-------------|-----------|---------------|
-| **XGBoost** | **0.015010** | **0.010303** | **53.45%** | **0.01564** | **0.06501** |
-| LightGBM | 0.015014 | 0.010303 | **53.47%** | 0.01073 | 0.04555 |
-| LSTM | 0.015012 | 0.010308 | 53.14% | 0.01363 | 0.05279 |
-| GRU | 0.015022 | 0.010321 | 52.25% | -0.00376 | -0.01578 |
-| **Ensemble (Bayesian)** | 0.015012 | 0.010305 | **53.45%** | 0.00651 | 0.02645 |
+### Key Objectives
+
+- Build robust predictive models for next-day stock returns
+- Combine multiple ML models using Bayesian ensemble techniques
+- Implement portfolio optimization with realistic constraints
+- Backtest strategies across different market conditions
+- Provide statistical validation of results
+
+### Project Highlights
+
+| Aspect | Details |
+|--------|---------|
+| **Data** | 25 S&P 500 stocks (2015-2024), ~10 years of OHLCV data |
+| **Features** | 10 technical indicators selected from 14 engineered features |
+| **Models** | 4 ML models (XGBoost, LightGBM, LSTM, GRU) + train-mean baseline |
+| **Ensemble** | Bayesian bootstrap with 300 draws for weight uncertainty quantification |
+| **Portfolio** | PSO (150 particles, 400 iterations) with transaction costs |
+| **Evaluation** | 70/15/15 chronological split, IC analysis, regime-based testing |
+
+---
+
+## 🔄 End-to-End Workflow
+
+```mermaid
+flowchart TD
+    A[Raw Stock Data<br/>25 S&P 500 Stocks<br/>2015-2024] --> B[Data Preprocessing]
+    B --> B1[Feature Engineering<br/>14 Technical Indicators]
+    B1 --> B2[Feature Selection<br/>Correlation Filter + XGBoost Importance]
+    B2 --> B3[Winsorization & Scaling<br/>StandardScaler on Train Only]
+    
+    B3 --> C[Dataset Split<br/>70% Train / 15% Val / 15% Test]
+    
+    C --> D1[XGBoost<br/>4 trees]
+    C --> D2[LightGBM<br/>6 trees]
+    C --> D3[LSTM<br/>1 epoch]
+    C --> D4[GRU<br/>1 epoch]
+    
+    D1 --> E[Ensemble Blending<br/>SLSQP + Bayesian Bootstrap]
+    D2 --> E
+    D3 --> E
+    D4 --> E
+    
+    E --> F[Portfolio Optimization<br/>PSO: 150 particles, 400 iterations<br/>SLSQP: Exact solver]
+    
+    F --> G[Backtesting<br/>Every 5 trading days<br/>75 rebalances<br/>Transaction costs: 10 bps]
+    
+    G --> H[Strategy Comparison<br/>6 strategies including benchmarks]
+    
+    H --> I[Performance Analysis]
+    I --> I1[Statistical Significance<br/>Block Bootstrap]
+    I --> I2[Market Regime Analysis<br/>Volatility & Trend Regimes]
+    
+    I1 --> J[Final Results & Insights]
+    I2 --> J
+    
+    style A fill:#e1f5ff
+    style E fill:#ffe1f5
+    style F fill:#fff4e1
+    style J fill:#e1ffe1
+```
+
+---
+
+## 📊 Dataset Collection
+
+### Stock Universe
+
+The dataset comprises **25 large-cap U.S. stocks** from various sectors plus the **SPY** (S&P 500 ETF) as a benchmark.
+
+**Stock Selection:**
+- **Technology** (6): AAPL, MSFT, NVDA, GOOGL, META, AMZN
+- **Consumer** (4): HD, KO, WMT, PG
+- **Financials** (3): BAC, JPM, V
+- **Healthcare** (4): JNJ, MRK, PFE, UNH
+- **Industrials** (2): CAT, HON
+- **Energy** (2): CVX, XOM
+- **Materials** (1): LIN
+- **Utilities** (2): NEE, VZ
+- **Real Estate** (1): AMT
+- **Benchmark**: SPY
+
+### Data Source and Collection
+
+**Source**: Yahoo Finance via `yfinance` Python library
+
+**Time Period**: February 2, 2015 → December 30, 2024 (~10 years)
+
+**Data Type**: OHLCV (Open, High, Low, Close, Volume) + Adjusted Close
+
+**Raw Data Dimensions**:
+- **Rows**: 2,517 (trading days)
+- **Columns**: 130 (26 stocks × 5 price types)
+- **File**: `data/raw/stock_data.csv`
+
+**Data Quality**:
+- All stocks have complete aligned data for the shared date range
+- No missing values after alignment
+- Adjusted close used for return calculations to account for splits/dividends
+
+---
+
+## 🔧 Data Preprocessing
+
+### Dataset Splitting
+
+The data is split **chronologically** (time-series aware) to prevent lookahead bias:
+
+| Split | Date Range | Trading Days | Rows (25 stocks) | Purpose |
+|-------|-----------|-------------|------------------|---------|
+| **Train** | 2015-02-02 → 2022-01-04 | 1,745 | 43,625 | Model training |
+| **Validation** | 2022-01-06 → 2023-07-03 | 373 | 9,325 | Hyperparameter tuning & ensemble weights |
+| **Test** | 2023-07-06 → 2024-12-30 | 375 | 9,375 | Final evaluation (never seen) |
+| **Total** | 2015-02-02 → 2024-12-30 | 2,493 | 62,325 | - |
+
+**Split Ratio**: 70% / 15% / 15%
+
+**Key Design Principles**:
+- ✅ **Chronological**: No future data in training
+- ✅ **Date-aligned**: All stocks share the same dates (no missing values)
+- ✅ **Purged boundaries**: Last date of train (2022-01-05) and val (2023-07-05) removed to avoid overlap
+- ✅ **SPY excluded**: SPY is used only as a benchmark, not included in modeling (25 stocks only)
+
+**Target Variable**: Next-day return
+```python
+target = close.pct_change(fill_method=None).shift(-1)
+```
+- Predicts return from close of day `t` to close of day `t+1`
+- 1-day prediction horizon (not 5-day)
+
+---
+
+### Feature Engineering
+
+**Initial Features**: 14 technical indicators computed from OHLCV data
+
+**Feature Categories**:
+
+1. **Momentum Indicators** (5):
+   - `Momentum_1`: 1-day price momentum
+   - `Momentum_5`: 5-day price momentum  
+   - `Momentum_20`: 20-day price momentum
+   - `RSI_14`: 14-day Relative Strength Index
+   - `MACD_Line`: MACD indicator
+
+2. **Volatility Indicators** (4):
+   - `Volatility_10`: 10-day rolling standard deviation
+   - `Volatility_20`: 20-day rolling standard deviation
+   - `Bollinger_PctB`: Position within Bollinger Bands
+   - `Bollinger_Bandwidth`: Width of Bollinger Bands
+
+3. **Volume Indicators** (1):
+   - `Volume_Change`: Daily volume change ratio
+
+4. **Additional** (4):
+   - Other computed features (dropped after correlation filter)
+
+**Computation**: All features computed per stock using `pandas` and `ta` libraries.
+
+---
+
+### Feature Selection
+
+**Objective**: Reduce 14 features to 10 by removing redundant/collinear features
+
+**Two-Stage Process**:
+
+#### Stage 1: Correlation Filtering (|r| ≥ 0.9)
+
+**Method**: For each pair of features with absolute correlation ≥ 0.9, keep the one with higher absolute correlation to the target.
+
+**Threshold**: 0.9 absolute Pearson correlation
+
+**Result**: 4 features dropped due to multicollinearity
+
+![Feature Correlation Heatmap](reports/feature_correlation_heatmap.png)
+
+**Key Observation**: Most selected features maintain |r| < 0.5, ensuring diverse signal capture.
+
+#### Stage 2: XGBoost Importance Ranking
+
+**Method**: Train XGBoost on remaining features, rank by `gain` importance
+
+**XGBoost Configuration** (for feature selection):
+```json
+{
+  "n_estimators": 1000,
+  "learning_rate": 0.03,
+  "max_depth": 4,
+  "min_child_weight": 5,
+  "importance_type": "gain"
+}
+```
+
+![XGBoost Feature Importance](reports/feature_importance.png)
+
+**Final 10 Selected Features** (in importance order):
+
+| Rank | Feature | Type | Description |
+|------|---------|------|-------------|
+| 1 | `Volume_Change` | Volume | Daily volume change ratio |
+| 2 | `Bollinger_PctB` | Volatility | Position within Bollinger Bands |
+| 3 | `Momentum_1` | Momentum | 1-day momentum |
+| 4 | `Volatility_20` | Volatility | 20-day rolling volatility |
+| 5 | `Momentum_20` | Momentum | 20-day momentum |
+| 6 | `RSI_14` | Momentum | 14-day Relative Strength Index |
+| 7 | `Volatility_10` | Volatility | 10-day rolling volatility |
+| 8 | `Momentum_5` | Momentum | 5-day momentum |
+| 9 | `Bollinger_Bandwidth` | Volatility | Bollinger Band width |
+| 10 | `MACD_Line` | Momentum/Trend | MACD indicator |
+
+**Feature Breakdown**:
+- **Momentum**: 5 features (50%)
+- **Volatility**: 4 features (40%)
+- **Volume**: 1 feature (10%)
+
+---
+
+### Winsorization and Scaling
+
+#### Winsorization
+
+**Purpose**: Clip extreme outliers to reduce noise
+
+**Method**: Winsorize at 1st and 99th percentiles **using training data only**
+
+**Process**:
+```python
+# Fit on train
+lower = train_features.quantile(0.01)
+upper = train_features.quantile(0.99)
+
+# Apply to train, val, test
+train_clipped = train_features.clip(lower, upper, axis=1)
+val_clipped = val_features.clip(lower, upper, axis=1)
+test_clipped = test_features.clip(lower, upper, axis=1)
+```
+
+#### Scaling
+
+**Method**: `StandardScaler` (zero mean, unit variance)
+
+**Critical Rule**: **Fit scaler on training data only**, then transform val/test
+
+**Process**:
+```python
+from sklearn.preprocessing import StandardScaler
+
+# Fit on train only
+scaler = StandardScaler()
+scaler.fit(train_features)
+
+# Transform all splits
+train_scaled = scaler.transform(train_features)
+val_scaled = scaler.transform(val_features)
+test_scaled = scaler.transform(test_features)
+
+# Save scaler
+joblib.dump(scaler, 'data/processed/long/scaler.joblib')
+```
+
+**Output Files**:
+- `data/processed/long/train_scaled.csv` (43,625 rows)
+- `data/processed/long/val_scaled.csv` (9,325 rows)
+- `data/processed/long/test_scaled.csv` (9,375 rows)
+- `data/processed/long/scaler.joblib` (fitted scaler)
+
+**Why This Matters**: Prevents data leakage—validation and test sets never influence scaling parameters.
+
+---
+
+## 📈 Exploratory Data Analysis
+
+### Per-Stock Statistics
+
+Performance of individual stocks over the test period (buy-and-hold):
+
+![Per-Stock Statistics](reports/portfolio/figures/per_stock_stats.png)
 
 **Key Observations**:
-- **XGBoost** achieves the best individual model performance on both validation and test sets
-- **RMSE drops** from 0.0203 (val) to 0.0150 (test) due to calmer market regime in 2023-2024
-- **Ensemble** provides marginal improvement on validation, matches XGBoost on test
-- **GRU** shows negative IC on test, indicating it added noise rather than signal
-- **LightGBM** had negative IC on validation (2022 bear market) but recovered on test
+- **NVDA** shows highest annualized return (~80%) but also high volatility
+- **Tech stocks** generally outperform other sectors during 2023-2024 bull run
+- **Healthcare** and **Consumer Staples** provide defensive characteristics with lower volatility
+- **Maximum drawdowns** range from -15% (defensive stocks) to -40% (high-beta tech)
+
+### Stock Correlation Structure
+
+Cross-sectional correlation of daily returns (test period):
+
+![Stock Correlation Heatmap](reports/portfolio/figures/correlation_heatmap.png)
+
+**Key Findings**:
+- **Within-sector correlation**: High (0.6-0.8) for stocks in same sector (e.g., AAPL-MSFT, JPM-BAC)
+- **Across-sector correlation**: Moderate (0.3-0.5), providing diversification benefits
+- **Average correlation**: 0.45 (overall market integration)
+
+**Implication**: Diversification across sectors reduces portfolio variance significantly.
 
 ---
 
-##  Visualizations
+## 🤖 Machine Learning Models
 
-### Ensemble Weights
+All four models predict **next-day returns** (1-day horizon) using the same 10 features.
 
-The Bayesian bootstrap produces a posterior distribution of weights with wide uncertainty intervals, reflecting regime-dependent model performance:
+### 1. XGBoost (Gradient Boosting)
+
+**What it does**: Builds decision trees sequentially, each correcting errors of previous trees.
+
+**Input**: 10 technical features (scaled)  
+**Output**: Predicted next-day return for each stock
+
+**Hyperparameters** (tuned on validation):
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `max_depth` | 5 | Tree depth (controls complexity) |
+| `learning_rate` | 0.05 | Step size shrinkage |
+| `min_child_weight` | 10 | Minimum samples per leaf (regularization) |
+| `subsample` | 0.8 | Fraction of samples per tree |
+| `colsample_bytree` | 0.8 | Fraction of features per tree |
+| `n_estimators` | **4** | Number of trees (early stopped) |
+| `objective` | `reg:squarederror` | Regression loss |
+
+**Training**: Early stopping at 4 trees (validation loss increased)
+
+**Validation Results**:
+- RMSE: 0.020276
+- IC Mean: 0.00649
+- Directional Accuracy: 50.51%
+
+**Test Results**:
+- RMSE: 0.015010 (best individual model)
+- IC Mean: 0.01564 (best individual model)
+- Directional Accuracy: 53.45%
+
+#### XGBoost Feature Importance
+
+![XGBoost Feature Importance](reports/xgb_feature_importance.png)
+
+**Top 3 Features by Gain**:
+1. **Momentum_1** (28%): 1-day momentum dominates
+2. **Volume_Change** (18%): Trading volume signals matter
+3. **Volatility_20** (15%): Medium-term volatility is predictive
+
+#### XGBoost Information Coefficient (Rolling)
+
+![XGBoost IC Rolling](reports/xgb_ic_rolling.png)
+
+**Key Observations**:
+- IC **drops sharply** during 2022 bear market (validation period)
+- IC **recovers** in 2023-2024 test period (bull market)
+- 20-day rolling average shows signal is regime-dependent
+
+**Takeaway**: XGBoost excels in trending markets but struggles during high volatility/uncertainty.
+
+---
+
+### 2. LightGBM (Gradient Boosting)
+
+**What it does**: Similar to XGBoost but uses histogram-based splitting for faster training.
+
+**Input**: 10 technical features (scaled)  
+**Output**: Predicted next-day return
+
+**Hyperparameters**:
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `max_depth` | 5 | Tree depth |
+| `learning_rate` | 0.01 | Step size (lower than XGBoost) |
+| `min_child_samples` | 50 | Minimum samples per leaf |
+| `num_leaves` | 31 | Max leaves per tree |
+| `n_estimators` | **6** | Number of trees (early stopped) |
+| `objective` | `regression` | MSE loss |
+
+**Training**: Early stopping at 6 trees
+
+**Validation Results**:
+- RMSE: 0.020280
+- IC Mean: **-0.00879** (negative—signal inverted!)
+- Directional Accuracy: 50.48%
+
+**Test Results**:
+- RMSE: 0.015014
+- IC Mean: 0.01073 (recovered)
+- Directional Accuracy: 53.47%
+
+#### LightGBM Feature Importance
+
+![LightGBM Feature Importance](reports/lgbm_feature_importance.png)
+
+**Top 3 Features by Gain**:
+1. **Volume_Change** (25%): Volume dominates for LightGBM
+2. **Momentum_1** (20%): Short-term momentum
+3. **RSI_14** (12%): Overbought/oversold indicator
+
+**Difference from XGBoost**: LightGBM places more weight on volume, less on volatility.
+
+#### LightGBM Information Coefficient (Rolling)
+
+![LightGBM IC Rolling](reports/lgbm_ic_rolling.png)
+
+**Critical Observation**: LightGBM had **negative IC throughout 2022** (validation period), meaning its predictions were inversely correlated with actual returns. This is why the ensemble gives it only 5% weight.
+
+**Explanation**: LightGBM's histogram binning may have overfit to 2015-2021 patterns that inverted during 2022's bear market.
+
+---
+
+### 3. LSTM (Recurrent Neural Network)
+
+**What it does**: Processes sequences of past features using memory cells to capture temporal dependencies.
+
+**Input**: 10-day sliding window of 10 features (shape: 10 timesteps × 10 features)  
+**Output**: Predicted next-day return
+
+**Architecture**:
+```
+Input (10, 10) 
+  → LSTM(hidden_size=32, dropout=0.3) 
+  → Dense(1) 
+  → Output (next-day return)
+```
+
+**Hyperparameters**:
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `window` | 10 | Lookback period (days) |
+| `hidden_size` | 32 | LSTM cell dimension |
+| `dropout` | 0.3 | Regularization |
+| `learning_rate` | 0.001 | Adam optimizer |
+| `batch_size` | 64 | Training batch size |
+| `epochs` | **1** | Early stopped at epoch 1 |
+
+**Training**: Early stopping triggered at epoch 1 (validation loss increased on epoch 2).
+
+**Why Only 1 Epoch?**: The 10-feature signal is captured quickly. Further training leads to overfitting.
+
+**Validation Results**:
+- RMSE: 0.020289
+- IC Mean: 0.01149
+- Directional Accuracy: 50.07%
+
+**Test Results**:
+- RMSE: 0.015012
+- IC Mean: 0.01363
+- Directional Accuracy: 53.14%
+
+#### LSTM Training Curve
+
+![LSTM Training Curve](reports/lstm_training_curve.png)
+
+**Observation**: 
+- Training loss decreases steadily
+- Validation loss **increases after epoch 1**
+- Early stopping correctly prevents overfitting
+
+#### LSTM Information Coefficient (Rolling)
+
+![LSTM IC Rolling](reports/lstm_ic_rolling.png)
+
+**Key Finding**: LSTM maintains more **stable IC** compared to tree models during volatile periods (2022), suggesting its temporal modeling provides robustness.
+
+---
+
+### 4. GRU (Recurrent Neural Network)
+
+**What it does**: Simplified LSTM with fewer parameters—faster but slightly less expressive.
+
+**Input**: 10-day sliding window of 10 features  
+**Output**: Predicted next-day return
+
+**Architecture**:
+```
+Input (10, 10) 
+  → GRU(hidden_size=32, dropout=0.1) 
+  → Dense(1) 
+  → Output (next-day return)
+```
+
+**Hyperparameters**:
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| `window` | 10 | Lookback period |
+| `hidden_size` | 32 | GRU cell dimension |
+| `dropout` | 0.1 | Lower dropout than LSTM |
+| `learning_rate` | 0.001 | Adam optimizer |
+| `batch_size` | 64 | Training batch size |
+| `epochs` | **1** | Early stopped at epoch 1 |
+
+**Validation Results**:
+- RMSE: 0.020289
+- IC Mean: 0.00257 (weakest on validation)
+- Directional Accuracy: 50.21%
+
+**Test Results**:
+- RMSE: 0.015022
+- IC Mean: **-0.00376** (negative—adds noise on test!)
+- Directional Accuracy: 52.25%
+
+#### GRU Training Curve
+
+![GRU Training Curve](reports/gru_training_curve.png)
+
+**Observation**: Similar to LSTM—validation loss increases after epoch 1, triggering early stop.
+
+#### GRU Information Coefficient (Rolling)
+
+![GRU IC Rolling](reports/gru_ic_rolling.png)
+
+**Problem**: GRU shows **negative IC on test** (blue line below zero in 2023-2024). This indicates the model added noise rather than signal.
+
+**Explanation**: GRU's simpler architecture may not capture temporal dependencies as well as LSTM for this task.
+
+---
+
+## 🎯 Ensemble Model
+
+**Purpose**: Combine predictions from 4 ML models + train-mean baseline to improve robustness.
+
+**Components**:
+1. XGBoost predictions
+2. LightGBM predictions
+3. LSTM predictions
+4. GRU predictions
+5. Train-mean constant (historical average return)
+
+**Key Insight**: Including train-mean allows the ensemble to shrink toward the baseline when models have no signal.
+
+### SLSQP Point Estimate
+
+**Method**: Sequential Least Squares Quadratic Programming
+
+**Objective**: Minimize validation Mean Squared Error (MSE)
+
+**Optimization Problem**:
+```
+Minimize: MSE(ensemble_prediction, actual_returns)
+Subject to:
+  - sum(weights) = 1
+  - 0 ≤ weight_i ≤ 1 for all i
+```
+
+**Implementation**: Uses `scipy.optimize.minimize` with SLSQP method
+
+**Result** (Validation MSE = 0.000411):
+
+| Component | Weight |
+|-----------|--------|
+| **XGBoost** | **80.1%** |
+| LightGBM | 0.0% |
+| LSTM | 0.0% |
+| GRU | 9.2% |
+| Train Mean | 10.7% |
+
+**Interpretation**: SLSQP concentrates weight on XGBoost (which dominated validation period) and uses train-mean as regularization.
+
+---
+
+### Bayesian Bootstrap (Uncertainty Quantification)
+
+**Problem with SLSQP**: Single point estimate—doesn't account for uncertainty or regime changes.
+
+**Solution**: Bayesian Bootstrap resamples validation dates to estimate weight distribution.
+
+**Method**:
+1. Draw 300 Dirichlet random vectors to weight validation dates
+2. For each draw, solve SLSQP optimization on weighted MSE
+3. Collect 300 weight vectors
+4. Compute posterior mean and credible intervals
+
+**Key Design**: Resample **dates** (not rows) to respect cross-sectional correlation across stocks.
+
+**Results** (B = 300 draws, 3 failed):
+
+| Component | Bayesian Mean | 90% Credible Interval |
+|-----------|---------------|----------------------|
+| XGBoost | **39.2%** | [0%, 100%] |
+| LightGBM | 5.1% | [0%, 43.7%] |
+| LSTM | 9.0% | [0%, 59.6%] |
+| GRU | 22.7% | [0%, 100%] |
+| Train Mean | 24.0% | [0%, 100%] |
 
 ![Ensemble Weights](reports/ensemble_weights.png)
 
-**SLSQP vs Bayesian Weights**:
+**Key Observations**:
 
-| Component | SLSQP Weight | Bayesian Mean | Bayesian 90% Interval |
-|-----------|-------------|---------------|----------------------|
-| XGBoost | 80.1% | 39.2% | [0%, 100%] |
-| LightGBM | 0.0% | 5.1% | [0%, 43%] |
-| LSTM | 0.0% | 9.0% | [0%, 60%] |
-| GRU | 9.2% | 22.7% | [0%, 100%] |
-| Train Mean | 10.7% | 24.0% | [0%, 100%] |
+1. **Bayesian weights are more diversified** (39% vs 80% for XGBoost)
+2. **Wide credible intervals** [0%, 100%] indicate high regime uncertainty
+3. **Different models dominate different market conditions**
+4. **Final predictions use Bayesian mean** for robustness
 
-SLSQP concentrates weight on XGBoost (which dominated the 2022 validation period), while Bayesian averaging spreads weight across all models for robustness.
+**Why Such Different Weights?**
+- **SLSQP**: Optimizes on full validation period (2022 bear market) → XGBoost dominated
+- **Bayesian**: Averages over resampled dates → captures regime uncertainty → spreads weight
 
-### Feature Importance
-
-XGBoost and LightGBM feature importance rankings:
-
-<table>
-<tr>
-<td><img src="reports/xgb_feature_importance.png" alt="XGBoost Feature Importance" width="400"/></td>
-<td><img src="reports/lgbm_feature_importance.png" alt="LightGBM Feature Importance" width="400"/></td>
-</tr>
-</table>
-
-**Top Features**: Momentum_1, Volume_Change, and Volatility metrics dominate both tree-based models.
-
-### Information Coefficient (IC) Rolling
-
-20-day rolling IC shows signal consistency over time:
-
-<table>
-<tr>
-<td><img src="reports/ensemble_ic_rolling.png" alt="Ensemble IC Rolling" width="400"/></td>
-<td><img src="reports/xgb_ic_rolling.png" alt="XGBoost IC Rolling" width="400"/></td>
-</tr>
-<tr>
-<td><img src="reports/lgbm_ic_rolling.png" alt="LightGBM IC Rolling" width="400"/></td>
-<td><img src="reports/lstm_ic_rolling.png" alt="LSTM IC Rolling" width="400"/></td>
-</tr>
-</table>
-
-**Notable**: IC drops sharply during the 2022 validation period (bear market), then recovers in 2023-2024 test period.
-
-### Training Curves
-
-Neural network training dynamics (LSTM and GRU):
-
-<table>
-<tr>
-<td><img src="reports/lstm_training_curve.png" alt="LSTM Training" width="400"/></td>
-<td><img src="reports/gru_training_curve.png" alt="GRU Training" width="400"/></td>
-</tr>
-</table>
-
-Both models stop at **epoch 1** (early stopping), indicating the signal in 10 features is captured quickly.
-
-### Feature Correlation Heatmap
-
-![Feature Correlation](reports/feature_correlation_heatmap.png)
-
-The 10 selected features maintain low inter-correlation (most |r| < 0.5), ensuring diverse signal capture.
+**Mathematical Insight**: Wide intervals justify ensemble approach—no single model always wins.
 
 ---
 
-##  Project Structure
+## 💼 Portfolio Optimization
+
+**Objective**: Convert predicted returns into portfolio weights (25-stock allocation).
+
+**Input**: 
+- Predicted returns (μ) from ensemble model
+- Covariance matrix (Σ) from 60-day rolling window
+- Previous weights (for turnover penalty)
+
+**Output**: Portfolio weights (w) for 25 stocks
+
+**Constraints**:
+- Sum of weights = 1 (fully invested)
+- 0 ≤ w_i ≤ 0.20 (long-only, max 20% per stock)
+
+### Optimization Methods
+
+Two optimization algorithms tested: **PSO** (global search) and **SLSQP** (local gradient-based).
+
+---
+
+### PSO (Particle Swarm Optimization)
+
+**What it does**: 150 particles explore the feasible space, converging to maximize portfolio utility.
+
+**Objective Function** (maximize):
+```
+U(w) = w'μ - λ·w'Σw - c·||w - w_prev||₁
+
+Where:
+  μ = 5 × daily_predicted_return  (5-day holding period)
+  Σ = 5 × daily_covariance
+  λ = 5.0  (risk aversion)
+  c = 0.001  (turnover cost penalty)
+```
+
+**Why Maximize?**: Higher utility = better risk-adjusted return net of costs.
+
+**Configuration**:
+
+| Parameter | Normal Mode | Quick Mode |
+|-----------|-------------|------------|
+| `n_particles` | **150** | 60 |
+| `max_iterations` | **400** | 100 |
+| `random_seed` | 42, 7, 123 | Same |
+
+**Total Evaluations**: 150 × 400 = **60,000 per rebalance**
+
+**PSO Process**:
+1. Initialize 150 particles randomly (each = portfolio weight vector)
+2. Each particle "flies" through feasible space
+3. Particles attract to personal best and global best positions
+4. Project onto constraints after each move
+5. Converge to optimal weights after 400 iterations
+
+#### PSO Convergence Curves
+
+![PSO Convergence](reports/portfolio/figures/pso_convergence.png)
+
+**Three Representative Rebalancing Dates Shown**:
+1. **First rebalance** (2023-07-06): Baseline performance
+2. **Hardest rebalance**: Date with maximum PSO-SLSQP gap (worst PSO performance)
+3. **Median rebalance**: Typical middle-of-the-road case
+
+**Key Observations**:
+- PSO converges in ~100-200 iterations
+- Different random seeds (42, 7, 123) produce nearly identical final results
+- PSO reaches within **0.04 bps** of SLSQP optimum on average
+
+**Note**: PSO actually runs **75 times** (once every 5 trading days). Only 3 shown for readability. All 75 validated in `pso_vs_slsqp.csv`.
+
+#### PSO vs SLSQP Objective Gap
+
+![PSO vs SLSQP Gap](reports/portfolio/figures/pso_vs_slsqp_gap.png)
+
+**Analysis**:
+- Mean gap: **0.0416 bps** (SLSQP slightly better)
+- Max gap: **0.35 bps** (worst PSO performance)
+- **68 of 75 rebalances**: Gap < 0.05 bps (nearly identical)
+- **7 of 75 rebalances**: PSO actually better than SLSQP
+
+**Conclusion**: PSO and SLSQP produce **practically identical** portfolios.
+
+---
+
+### SLSQP Portfolio Optimization
+
+**What it does**: Gradient-based convex optimizer (exact solver for smooth problems).
+
+**Same objective as PSO**:
+```
+Maximize: w'μ - 5.0·w'Σw - 0.001·||w - w_prev||₁
+Subject to: sum(w)=1, 0≤w≤0.20
+```
+
+**Method**: 
+- Uses gradients of objective function
+- Handles turnover penalty via auxiliary variables
+- Guaranteed to find local optimum (global for convex problems)
+
+**Comparison to PSO**:
+
+| Aspect | PSO | SLSQP |
+|--------|-----|-------|
+| **Type** | Global search | Local gradient |
+| **Speed** | 2-3 seconds | 0.5 seconds |
+| **Accuracy** | 99.9% of optimum | Exact |
+| **Robustness** | Handles non-convex | Requires convexity |
+
+**Result**: Both methods produce nearly identical portfolios (see gap analysis above).
+
+**Why Use PSO?**: Demonstrates robustness—PSO doesn't rely on gradients, so it validates that SLSQP found the global optimum.
+
+---
+
+## 🔄 Backtesting
+
+**Purpose**: Evaluate strategies on unseen test data with realistic trading costs.
+
+**Test Period**: 2023-07-06 to 2024-12-30 (375 trading days)
+
+**Rebalancing Frequency**: Every **5 trading days** (approximately weekly)
+
+**Total Rebalances**: **75**
+
+### Backtesting Process
+
+**Timeline for Each Day**:
+
+```
+Day t (index i):
+1. If i % 5 == 0 (rebalancing day):
+   a. Compute predictions using data up to close of day t
+   b. Estimate covariance from past 60 days
+   c. Run PSO/SLSQP optimization
+   d. Calculate turnover vs. drifted weights
+   e. Pay transaction cost: 10 bps × turnover
+   f. Execute trades (new weights)
+   
+2. Earn return from close of day t to close of day t+1
+   
+3. Weights drift with stock returns until next rebalance
+```
+
+**Key Design**:
+- ✅ **No lookahead bias**: Only use data available up to day t
+- ✅ **Realistic costs**: 10 bps per unit turnover (institutional rate)
+- ✅ **Drift between rebalances**: Weights change with stock performance
+- ✅ **First purchase**: Initial allocation costs 10 bps × 1.0 = 10 bps
+
+### Transaction Costs
+
+**Formula**:
+```
+Cost = 0.0010 × Σ|w_new - w_old|
+```
+
+**Example**: If you change 20% of portfolio, cost = 10 bps × 0.20 = 2 bps
+
+**Total Cost Paid** (PSO+Ensemble): **1.51%** over 1.5 years
+
+#### Turnover Per Rebalance
+
+![Turnover Per Rebalance](reports/portfolio/figures/turnover_per_rebalance.png)
+
+**Observations**:
+- **PSO+Ensemble**: High turnover (~20% per rebalance) due to changing predictions
+- **1/N (Equal Weight)**: Very low turnover (~3%) after initial allocation
+- **MinVar**: Moderate turnover (~10%) as covariance changes
+- **Spikes**: Large rebalances during market regime shifts
+
+**Trade-off**: Higher turnover → capture more signal but pay more costs.
+
+---
+
+## 📊 Strategy Comparison
+
+**6 Strategies Evaluated**:
+
+1. **PSO+Ensemble**: Our ML strategy with PSO optimization
+2. **SLSQP+Ensemble**: Same ML predictions, SLSQP optimization
+3. **1/N (Equal Weight)**: 4% per stock (25 stocks), passive
+4. **MinVar (Minimum Variance)**: Optimize for minimum risk only (no return forecast)
+5. **ClassicalMV**: Mean-variance with historical returns (no ML)
+6. **SPY**: Buy-and-hold S&P 500 benchmark
+
+### Performance Metrics (Net of Costs)
+
+| Strategy | Ann. Return | Ann. Vol | Sharpe | Max DD | Calmar | Turnover | Cost |
+|----------|-------------|----------|--------|--------|--------|----------|------|
+| **1/N** | **21.52%** | 9.65% | **2.068** | -8.18% | 2.632 | 1.76 | **0.26%** |
+| **ClassicalMV** | **40.66%** | 17.78% | 2.008 | **-12.59%** | 3.230 | 4.51 | 0.67% |
+| **SPY** | 22.89% | 12.26% | 1.744 | -9.97% | 2.295 | - | 0.10% |
+| **SLSQP+Ensemble** | **18.09%** | 9.67% | **1.769** | -8.29% | 2.184 | 10.06 | 1.50% |
+| **PSO+Ensemble** | 16.23% | 9.70% | 1.600 | -8.41% | 1.931 | **10.12** | **1.51%** |
+| **MinVar** | 10.83% | 8.83% | 1.210 | **-6.53%** | 1.658 | 5.12 | 0.76% |
+
+### Key Findings
+
+#### 1. Simple Strategies Excel
+- **1/N** wins on Sharpe (2.068) with ultra-low costs (0.26%)
+- **ClassicalMV** achieves highest return (40.66%) but with high volatility (17.78%)
+
+#### 2. ML Strategies Underperform Benchmarks
+- **PSO+Ensemble**: Sharpe 1.600 (ranked 5th of 6)
+- **SLSQP+Ensemble**: Sharpe 1.769 (better, ranked 3rd)
+- Both **underperform 1/N and SPY**
+
+#### 3. High Turnover Hurts
+- ML strategies: **10× turnover** vs 1/N
+- Costs eat **1.5%** annually vs 0.26% for 1/N
+
+#### 4. SLSQP > PSO
+- SLSQP achieves **1.8% higher return** than PSO
+- Same predictions, better optimization
+- Difference is **statistically significant** (see next section)
+
+### Cumulative Returns and Drawdowns
+
+![Cumulative Returns and Drawdowns](reports/portfolio/cumulative_and_drawdown.png)
+
+**Top Panel (Cumulative Returns)**:
+- **ClassicalMV** dominates with 66% cumulative return
+- **1/N** and **SPY** track closely (~35% return)
+- **ML strategies** lag behind simple benchmarks
+
+**Bottom Panel (Drawdowns)**:
+- **MinVar** has shallowest drawdown (-6.5%) but lowest return
+- **ClassicalMV** suffers deepest drawdown (-12.6%)
+- **ML strategies** maintain moderate drawdowns (~-8.5%)
+
+**Insight**: ML strategies provide middle-ground risk/return but don't justify high costs.
+
+---
+
+## 📉 Statistical Significance Analysis
+
+**Question**: Are performance differences statistically significant or just noise?
+
+**Method**: Block bootstrap with moving blocks (preserves autocorrelation)
+
+**Setup**:
+- **10,000 bootstrap resamples**
+- **Block sizes**: 10 days and 20 days
+- **Metric**: Sharpe ratio difference
+- **Null hypothesis**: Sharpe difference = 0
+
+### Bootstrap Results (20-day blocks)
+
+| Comparison | Sharpe Diff | 95% CI Low | 95% CI High | p-value | Significant? |
+|------------|-------------|------------|-------------|---------|--------------|
+| PSO vs **SLSQP** | **-0.169** | **-0.308** | **-0.043** | **0.0106** | **✅ YES** |
+| PSO vs 1/N | -0.469 | -1.226 | 0.297 | 0.2282 | ❌ No |
+| PSO vs MinVar | +0.390 | -0.345 | 1.161 | 0.3142 | ❌ No |
+| PSO vs ClassicalMV | -0.409 | -1.807 | 1.105 | 0.5920 | ❌ No |
+| PSO vs SPY | -0.144 | -1.384 | 1.099 | 0.8126 | ❌ No |
+
+### Bootstrap Confidence Intervals
+
+![Bootstrap Forest Plot](reports/portfolio/figures/bootstrap_forest.png)
+
+**Interpretation**:
+- **SLSQP > PSO**: Significant (p=0.0106), CI excludes zero [-0.308, -0.043]
+- **Other comparisons**: Not significant (CIs include zero)
+- **Wide CIs**: Reflects high variability in short test period
+
+**Key Takeaway**: 
+- SLSQP **statistically outperforms** PSO (better optimizer, same predictions)
+- ML strategies **not significantly different** from simple benchmarks (sample size issue)
+
+---
+
+## 🌦️ Market Regime Analysis
+
+**Motivation**: Average Sharpe over all 375 days can hide regime-dependent performance.
+
+**Question**: Do ML strategies work better in certain market conditions?
+
+### Regime Definitions
+
+#### 1. Volatility Regimes (Median Split)
+
+- **High Volatility**: 129 days (top 50% volatility)
+- **Low Volatility**: 246 days (bottom 50% volatility)
+
+**Method**: Calculate daily volatility, split at median.
+
+#### 2. Trend Regimes (SPY Cumulative Return)
+
+- **Up Market**: 338 days (SPY cumulative return > 0)
+- **Down Market**: 37 days (SPY cumulative return < 0)
+
+**Method**: Track SPY cumulative return over test period.
+
+### Regime-Wise Performance
+
+| Regime | Days | PSO Return | PSO Sharpe | Best Strategy (Sharpe) |
+|--------|------|------------|------------|------------------------|
+| **High Vol** | 129 | **31.98%** | **2.894** | 1/N (3.90) |
+| **Low Vol** | 246 | **6.88%** | **0.775** | ClassicalMV (2.13) |
+| **Up Market** | 338 | **17.84%** | **1.934** | 1/N (2.20) |
+| **Down Market** | 37 | **-5.68%** | **-0.424** | ClassicalMV (2.17) |
+
+![Regime-Wise Sharpe Ratios](reports/portfolio/figures/regime_sharpe.png)
+
+### Critical Insights
+
+#### 1. High Volatility → ML Excels
+- **PSO Sharpe: 2.894** (excellent)
+- ML predictions capture signals during turbulent periods
+- All strategies perform well (high vol = more opportunities)
+
+#### 2. Low Volatility → ML Struggles
+- **PSO Sharpe: 0.775** (poor)
+- Calm markets → less signal to exploit
+- ClassicalMV wins (defensive allocation)
+
+#### 3. Up Market → ML Competitive
+- **PSO Sharpe: 1.934** (good)
+- Rising tide lifts all boats
+- 1/N edges ahead (simplicity wins)
+
+#### 4. Down Market → ML Loses Money ⚠️
+- **PSO Return: -5.68%** (negative!)
+- **PSO Sharpe: -0.424** (worst performer)
+- ClassicalMV thrives (defensive allocation)
+- **Only 37 days** (small sample, noisy)
+
+### Why Does ML Fail in Down Markets?
+
+**Reasons**:
+1. **Training data bias**: Models trained mostly on bull markets (2015-2021)
+2. **Correlation breakdown**: Historical patterns don't hold during crashes
+3. **Aggressive allocation**: ML forecasts lead to concentrated bets
+4. **Defensive strategies win**: MinVar and ClassicalMV minimize risk, not chase returns
+
+**Implication**: ML strategies need **regime-switching logic**—detect market stress and switch to defensive mode.
+
+---
+
+## 🎯 Key Results and Findings
+
+### Model Performance
+
+#### Individual Models (Test Set)
+
+| Model | IC Mean | IC Std | IC Ratio | Rank |
+|-------|---------|--------|----------|------|
+| **XGBoost** | **0.01564** | 0.2405 | **0.0650** | 🥇 1st |
+| **LSTM** | 0.01363 | 0.2583 | 0.0528 | 🥈 2nd |
+| **LightGBM** | 0.01073 | 0.2356 | 0.0456 | 🥉 3rd |
+| **GRU** | -0.00376 | 0.2383 | -0.0158 | ❌ 4th |
+
+**Findings**:
+- **XGBoost dominates**: Best IC, best IC ratio
+- **LightGBM recovered**: Negative IC on validation → positive on test
+- **GRU adds noise**: Negative IC on test (should be excluded)
+- **Ensemble doesn't improve**: IC 0.0069 (worse than XGBoost alone)
+
+### Portfolio Performance
+
+#### Strategy Rankings (by Sharpe Ratio)
+
+| Rank | Strategy | Sharpe | Comment |
+|------|----------|--------|---------|
+| 🥇 1 | **1/N** | 2.068 | Simple wins |
+| 🥈 2 | **ClassicalMV** | 2.008 | High return, high risk |
+| 🥉 3 | **SLSQP+Ensemble** | 1.769 | Best ML strategy |
+| 4 | **SPY** | 1.744 | Benchmark |
+| 5 | **PSO+Ensemble** | 1.600 | ML underperforms |
+| 6 | **MinVar** | 1.210 | Low risk, low return |
+
+**Key Insights**:
+
+1. **Simple strategies win**: 1/N achieves best Sharpe with 10× lower costs
+2. **ML adds complexity without benefit**: Can't justify 1.5% annual costs
+3. **SLSQP > PSO**: Statistically significant (p=0.0106)
+4. **Regime dependence**: ML excels in high vol, fails in low vol/down markets
+
+### Statistical Validation
+
+- ✅ **SLSQP vs PSO**: Significant difference (p=0.0106)
+- ❌ **ML vs Benchmarks**: Not significant (p>0.20)
+- ⚠️ **Short test period**: Only 1.5 years limits statistical power
+
+### Ensemble Weights
+
+| Component | SLSQP | Bayesian | Comment |
+|-----------|-------|----------|---------|
+| XGBoost | 80.1% | 39.2% | Dominates validation |
+| LightGBM | 0.0% | 5.1% | Negative val IC |
+| LSTM | 0.0% | 9.0% | Moderate signal |
+| GRU | 9.2% | 22.7% | Positive val IC |
+| Train Mean | 10.7% | 24.0% | Regularization |
+
+**Key Finding**: Wide Bayesian intervals [0%, 100%] show high regime uncertainty—no model always wins.
+
+---
+
+## ⚠️ Limitations and Future Scope
+
+### Current Limitations
+
+#### 1. **Data and Sample Size**
+- **Short test period**: Only 1.5 years (375 days) → low statistical power
+- **Limited stocks**: 25 large-cap stocks → no small-cap exposure
+- **Single asset class**: Equities only → no bonds, commodities, crypto
+
+#### 2. **Model Architecture**
+- **Shallow features**: Only 10 technical indicators → missing fundamental data
+- **1-day horizon**: Predicts next day, not 5-day holding period directly
+- **GRU noise**: GRU has negative IC → should be excluded or retrained
+- **Early stopping at epoch 1**: Neural nets may need more sophisticated architecture
+
+#### 3. **Ensemble Method**
+- **Bayesian bootstrap**: 300 draws may be insufficient for stable weights
+- **No regime switching**: Weights fixed regardless of market conditions
+- **Validation-only fitting**: 2022 bear market not representative of 2023-2024 bull
+
+#### 4. **Portfolio Optimization**
+- **High turnover**: 10× more than 1/N → eats into returns
+- **Static constraints**: 20% max weight may be too restrictive
+- **No transaction cost optimization**: Could reduce turnover explicitly
+- **5-day rebalancing**: May be too frequent given prediction horizon
+
+#### 5. **Backtesting**
+- **Overfitting risk**: Hyperparameters tuned on validation, not cross-validated
+- **Regime bias**: Test period (2023-2024) is bull market → favors aggressive strategies
+- **Missing factors**: No accounting for market impact, bid-ask spread, partial fills
+
+### Future Improvements
+
+#### Short-Term (3-6 months)
+
+1. **Extend test period**: Wait for more data or use rolling window backtest
+2. **Exclude GRU**: Negative IC suggests it should be removed
+3. **Add regime switching**: Detect volatility spikes → switch to defensive allocation
+4. **Optimize rebalancing frequency**: Test 10-day, 20-day rebalancing
+5. **Transaction cost modeling**: Reduce turnover via explicit constraints
+
+#### Medium-Term (6-12 months)
+
+6. **Add fundamental features**: P/E ratio, earnings, revenue growth
+7. **Sector-neutral constraints**: Force diversification across sectors
+8. **Multi-horizon prediction**: Train models for 5-day, 10-day, 20-day returns
+9. **Ensemble learning**: Try stacking, bagging, or gradient-boosted ensembles
+10. **Risk parity**: Combine ML predictions with risk parity weighting
+
+#### Long-Term (1-2 years)
+
+11. **Alternative data**: News sentiment, social media, options implied volatility
+12. **Deep learning**: Transformer models for time-series (attention mechanisms)
+13. **Reinforcement learning**: Portfolio as sequential decision problem (DRL)
+14. **Multi-asset**: Extend to bonds, commodities, currencies
+15. **Live trading**: Paper trading → real money (with regulatory compliance)
+
+---
+
+## 📁 Project Structure
 
 ```
 Smart-Portfolio-Decision-Support/
-├── data/
-│   ├── raw/
-│   │   └── stock_data.csv                 # Original S&P 500 stock data
-│   ├── processed/
-│   │   ├── long/
-│   │   │   ├── train_scaled.csv          # Scaled train features (43,625 rows)
-│   │   │   ├── val_scaled.csv            # Scaled validation features (9,325 rows)
-│   │   │   ├── test_scaled.csv           # Scaled test features (9,375 rows)
-│   │   │   └── scaler.joblib             # Fitted StandardScaler
-│   │   ├── train_long.csv                # Unscaled train data
-│   │   ├── val_long.csv                  # Unscaled validation data
-│   │   └── test_long.csv                 # Unscaled test data
-│   └── predictions/
-│       ├── xgb_val.csv, xgb_test.csv     # XGBoost predictions
-│       ├── lgbm_val.csv, lgbm_test.csv   # LightGBM predictions
-│       ├── lstm_val.csv, lstm_test.csv   # LSTM predictions
-│       ├── gru_val.csv, gru_test.csv     # GRU predictions
-│       └── ensemble_val.csv, ensemble_test.csv  # Final ensemble predictions
-├── notebooks/
-│   ├── 02_xgboost.ipynb                  # XGBoost training & tuning
-│   ├── 03_lstm.ipynb                     # LSTM training & tuning
-│   ├── 04_gru.ipynb                      # GRU training & tuning
-│   ├── 05_lightgbm.ipynb                 # LightGBM training & tuning
-│   └── 06_ensemble_blending.ipynb        # Ensemble model (SLSQP + Bayesian)
-├── reports/
-│   ├── *_metrics.csv                     # Model evaluation metrics
-│   ├── *_best_params.json                # Optimal hyperparameters
-│   ├── *_ic_rolling.png                  # Rolling IC plots
-│   ├── *_feature_importance.png          # Feature importance charts
-│   ├── ensemble_weights.csv              # SLSQP & Bayesian weights
-│   ├── ensemble_weights.png              # Weight visualization
-│   └── selected_features.json            # 10 selected features
-├── ALL_RESULTS_SUMMARY.md                # Comprehensive results summary
-├── HANDOFF_QA.md                         # Q&A for collaborators
-└── README.md                             # This file
+│
+├── 📂 data/
+│   ├── 📂 raw/
+│   │   └── stock_data.csv                    # Raw OHLCV data (2,517 × 130)
+│   │
+│   ├── 📂 processed/
+│   │   ├── train_long.csv                    # Unscaled train (43,625 rows)
+│   │   ├── val_long.csv                      # Unscaled validation (9,325 rows)
+│   │   ├── test_long.csv                     # Unscaled test (9,375 rows)
+│   │   └── 📂 long/
+│   │       ├── train_scaled.csv              # Scaled train features
+│   │       ├── val_scaled.csv                # Scaled validation features
+│   │       ├── test_scaled.csv               # Scaled test features
+│   │       └── scaler.joblib                 # Fitted StandardScaler
+│   │
+│   └── 📂 predictions/
+│       ├── xgb_{val,test}.csv                # XGBoost predictions
+│       ├── lgbm_{val,test}.csv               # LightGBM predictions
+│       ├── lstm_{val,test}.csv               # LSTM predictions
+│       ├── gru_{val,test}.csv                # GRU predictions
+│       └── ensemble_{val,test}.csv           # Final ensemble predictions
+│
+├── 📂 notebooks/
+│   ├── 02_xgboost.ipynb                      # XGBoost training
+│   ├── 03_lstm.ipynb                         # LSTM training
+│   ├── 04_gru.ipynb                          # GRU training
+│   ├── 05_lightgbm.ipynb                     # LightGBM training
+│   └── 06_ensemble_blending.ipynb            # Ensemble (SLSQP + Bayesian)
+│
+├── 📂 src/
+│   ├── build_dataset.py                      # Build long-format dataset
+│   ├── select_features.py                    # Feature selection (14→10)
+│   ├── winsorize_features.py                 # Outlier clipping
+│   ├── scale_features.py                     # StandardScaler
+│   ├── run_preprocessing.py                  # Full preprocessing pipeline
+│   │
+│   ├── portfolio_mv.py                       # PSO & SLSQP optimization
+│   ├── portfolio_backtest.py                 # Backtesting engine
+│   ├── portfolio_figures.py                  # Graph generation
+│   ├── portfolio_stats.py                    # Bootstrap statistics
+│   └── portfolio_control.py                  # Control experiments
+│
+├── 📂 reports/
+│   ├── 📊 Model Metrics
+│   │   ├── xgb_metrics.csv                   # XGBoost performance
+│   │   ├── lgbm_metrics.csv                  # LightGBM performance
+│   │   ├── lstm_metrics.csv                  # LSTM performance
+│   │   ├── gru_metrics.csv                   # GRU performance
+│   │   └── ensemble_metrics.csv              # Ensemble performance
+│   │
+│   ├── 🎨 Model Visualizations
+│   │   ├── xgb_feature_importance.png        # XGBoost feature ranking
+│   │   ├── xgb_ic_rolling.png                # XGBoost IC over time
+│   │   ├── lgbm_feature_importance.png       # LightGBM feature ranking
+│   │   ├── lgbm_ic_rolling.png               # LightGBM IC over time
+│   │   ├── lstm_training_curve.png           # LSTM training/validation loss
+│   │   ├── lstm_ic_rolling.png               # LSTM IC over time
+│   │   ├── gru_training_curve.png            # GRU training/validation loss
+│   │   ├── gru_ic_rolling.png                # GRU IC over time
+│   │   ├── ensemble_weights.png              # SLSQP vs Bayesian weights
+│   │   └── ensemble_ic_rolling.png           # Ensemble IC over time
+│   │
+│   ├── 📋 Feature Analysis
+│   │   ├── selected_features.json            # 10 final features
+│   │   ├── feature_correlation_heatmap.png   # Feature correlation matrix
+│   │   └── feature_importance.png            # Aggregated importance
+│   │
+│   └── 📂 portfolio/
+│       ├── 📊 Performance Metrics
+│       │   ├── metrics_net.csv               # Net returns (after costs)
+│       │   ├── metrics_gross.csv             # Gross returns (before costs)
+│       │   ├── weights.csv                   # Daily portfolio weights (75 dates)
+│       │   ├── weights_avg_by_stock.csv      # Average weight per stock
+│       │   ├── turnover.csv                  # Turnover at each rebalance
+│       │   ├── pso_vs_slsqp.csv              # Objective gap (75 dates)
+│       │   ├── regime_analysis.csv           # Performance by regime
+│       │   └── bootstrap_sharpe_diff.csv     # Statistical tests
+│       │
+│       └── 📂 figures/
+│           ├── cumulative_and_drawdown.png   # Returns & drawdowns
+│           ├── pso_convergence.png           # PSO convergence (3 dates)
+│           ├── pso_vs_slsqp_gap.png          # Objective gap over time
+│           ├── turnover_per_rebalance.png    # Turnover time series
+│           ├── weights_average.png           # Average portfolio allocation
+│           ├── weights_over_time.png         # Portfolio weights evolution
+│           ├── bootstrap_forest.png          # Bootstrap confidence intervals
+│           ├── regime_sharpe.png             # Sharpe by regime
+│           ├── per_stock_stats.png           # Individual stock statistics
+│           └── correlation_heatmap.png       # Stock return correlations
+│
+├── 📄 Documentation
+│   ├── README.md                             # This file
+│   ├── ALL_RESULTS_SUMMARY.md                # Comprehensive results
+│   ├── HANDOFF_QA.md                         # Technical Q&A
+│   ├── COMPLETE_PROJECT_DEEP_DIVE.md         # Deep technical details
+│   └── REBALANCING_VERIFICATION.md           # Rebalancing audit
+│
+├── requirements.txt                          # Python dependencies
+└── .gitignore                                # Git ignore rules
 ```
 
 ---
 
-##  Reproduction Instructions
+## 🚀 Installation and Execution
 
 ### Prerequisites
 
+**Python Version**: 3.8 or higher
+
+**Required Libraries**:
 ```bash
-# Python 3.8+
-pip install pandas numpy scikit-learn xgboost lightgbm torch scipy matplotlib seaborn joblib
+yfinance         # Stock data download
+pandas           # Data manipulation
+numpy            # Numerical computing
+scikit-learn     # ML models and preprocessing
+xgboost          # XGBoost
+lightgbm         # LightGBM
+torch            # PyTorch (for LSTM/GRU)
+scipy            # Optimization (SLSQP, PSO)
+matplotlib       # Plotting
+seaborn          # Statistical visualization
+joblib           # Model persistence
+cvxpy            # Convex optimization (validation)
 ```
 
-### Run the Pipeline
+### Installation
 
-**Note**: The notebooks are designed to run sequentially. Ensure previous notebooks have generated their prediction files before running the ensemble notebook.
+```bash
+# Clone the repository
+git clone https://github.com/VanshikaSohal/Smart-Portfolio-Decision-Support.git
+cd Smart-Portfolio-Decision-Support
 
-1. **Data Preprocessing** (already completed):
-   ```bash
-   # Scaled data available in data/processed/long/
-   # Features: data/processed/long/{train,val,test}_scaled.csv
-   # Scaler: data/processed/long/scaler.joblib
-   ```
+# Create virtual environment (recommended)
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
-2. **Train Individual Models**:
-   ```bash
-   # Run notebooks in order:
-   jupyter notebook notebooks/02_xgboost.ipynb      # Generates xgb_val.csv, xgb_test.csv
-   jupyter notebook notebooks/03_lstm.ipynb         # Generates lstm_val.csv, lstm_test.csv
-   jupyter notebook notebooks/04_gru.ipynb          # Generates gru_val.csv, gru_test.csv
-   jupyter notebook notebooks/05_lightgbm.ipynb     # Generates lgbm_val.csv, lgbm_test.csv
-   ```
+# Install dependencies
+pip install -r requirements.txt
+```
 
-3. **Build Ensemble**:
-   ```bash
-   jupyter notebook notebooks/06_ensemble_blending.ipynb
-   # Loads all 4 model predictions
-   # Fits SLSQP + Bayesian bootstrap weights on validation
-   # Generates ensemble_val.csv, ensemble_test.csv
-   ```
+### Execution Steps
 
-### Expected Outputs
+#### Step 1: Data Preprocessing (Already Completed)
 
-Each notebook generates:
-- **Predictions**: `data/predictions/{model}_{val,test}.csv` with columns: `date`, `ticker`, `y_true`, `y_pred`
-- **Metrics**: `reports/{model}_metrics.csv` with RMSE, MAE, Dir. Acc., IC stats
-- **Plots**: `reports/{model}_ic_rolling.png`, `reports/{model}_training_curve.png` (neural nets)
-- **Hyperparameters**: `reports/{model}_best_params.json`
+The preprocessed data is already available in `data/processed/long/`:
+- `train_scaled.csv` (43,625 rows)
+- `val_scaled.csv` (9,325 rows)
+- `test_scaled.csv` (9,375 rows)
+- `scaler.joblib` (fitted StandardScaler)
 
-The ensemble notebook additionally generates:
-- `reports/ensemble_weights.csv` (SLSQP + Bayesian weights)
-- `reports/ensemble_weights.png` (weight visualization)
-- `reports/ensemble_individual_metrics.csv` (all models comparison)
+**To regenerate** (optional):
+```bash
+python src/run_preprocessing.py
+python src/select_features.py
+```
+
+#### Step 2: Train Individual Models
+
+Run notebooks sequentially (each depends on previous predictions):
+
+```bash
+# Option 1: Jupyter Notebook (recommended)
+jupyter notebook
+
+# Then run in order:
+# 1. notebooks/02_xgboost.ipynb       → Generates xgb_{val,test}.csv
+# 2. notebooks/05_lightgbm.ipynb      → Generates lgbm_{val,test}.csv
+# 3. notebooks/03_lstm.ipynb          → Generates lstm_{val,test}.csv
+# 4. notebooks/04_gru.ipynb           → Generates gru_{val,test}.csv
+# 5. notebooks/06_ensemble_blending.ipynb → Generates ensemble_{val,test}.csv
+
+# Option 2: Run as Python scripts (convert notebooks first)
+jupyter nbconvert --to script notebooks/*.ipynb
+python notebooks/02_xgboost.py
+python notebooks/05_lightgbm.py
+python notebooks/03_lstm.py
+python notebooks/04_gru.py
+python notebooks/06_ensemble_blending.py
+```
+
+**Expected Outputs** (each notebook generates):
+- Predictions: `data/predictions/{model}_{val,test}.csv`
+- Metrics: `reports/{model}_metrics.csv`
+- Hyperparameters: `reports/{model}_best_params.json`
+- Visualizations: `reports/{model}_*.png`
+
+#### Step 3: Portfolio Optimization and Backtesting
+
+```bash
+# Run backtest with PSO (default seed=42)
+python src/portfolio_backtest.py
+
+# Run with different random seed (robustness check)
+python src/portfolio_backtest.py --seed 7
+python src/portfolio_backtest.py --seed 123
+
+# Quick mode (faster, fewer particles/iterations)
+python src/portfolio_backtest.py --quick
+
+# Generate all portfolio figures
+python src/portfolio_figures.py
+```
+
+**Outputs**:
+- `reports/portfolio/metrics_net.csv` (strategy performance)
+- `reports/portfolio/weights.csv` (portfolio allocations)
+- `reports/portfolio/pso_vs_slsqp.csv` (optimization comparison)
+- `reports/portfolio/figures/*.png` (all visualizations)
+
+#### Step 4: Statistical Analysis
+
+```bash
+# Control experiments (forecast vs no forecast)
+python src/portfolio_control.py
+
+# Generate bootstrap confidence intervals (included in portfolio_figures.py)
+# Already runs automatically when portfolio_figures.py is executed
+```
+
+### Verification
+
+After running the pipeline, verify outputs:
+
+```bash
+# Check predictions exist
+ls data/predictions/*.csv
+
+# Check all 4 models + ensemble
+# Should see: xgb, lgbm, lstm, gru, ensemble (each with val and test)
+
+# Check portfolio results
+ls reports/portfolio/*.csv
+ls reports/portfolio/figures/*.png
+
+# Verify no errors in metrics
+python -c "import pandas as pd; print(pd.read_csv('reports/ensemble_metrics.csv'))"
+```
+
+### Expected Runtime
+
+| Step | Runtime | Bottleneck |
+|------|---------|------------|
+| Preprocessing | 2-3 min | Feature engineering |
+| XGBoost | 1-2 min | Hyperparameter grid search |
+| LightGBM | 1-2 min | Hyperparameter grid search |
+| LSTM | 3-5 min | Sequence preparation |
+| GRU | 3-5 min | Sequence preparation |
+| Ensemble | 10-15 min | Bayesian bootstrap (300 draws) |
+| Backtest (PSO) | 15-20 min | 75 PSO runs (60k evals each) |
+| Figures | 5-10 min | Portfolio statistics |
+| **Total** | **~45-60 min** | - |
+
+**Speed Tips**:
+- Use `--quick` mode for backtesting (10× faster)
+- Reduce Bayesian bootstrap draws (edit notebook: B=100 instead of 300)
+- Use GPU for LSTM/GRU (PyTorch with CUDA)
 
 ---
 
-## Methodology
+## 🛠️ Technologies Used
 
-### Data Processing
+### Core Libraries
 
-1. **Feature Engineering**: 10 technical indicators computed from OHLCV data
-2. **Winsorization**: Clip extreme values to [1st, 99th] percentiles
-3. **Scaling**: StandardScaler fit on train, transform val/test
-4. **Feature Selection**: Correlation filtering + XGBoost importance ranking
+| Library | Version | Purpose |
+|---------|---------|---------|
+| **Python** | 3.8+ | Programming language |
+| **pandas** | 1.3+ | Data manipulation and analysis |
+| **numpy** | 1.20+ | Numerical computing |
+| **scikit-learn** | 1.0+ | Preprocessing, feature selection, evaluation |
 
-### Model Training
+### Machine Learning
 
-- **Tree Models (XGBoost, LightGBM)**: Grid search over `max_depth`, `learning_rate`, `min_child_weight/samples`, `n_estimators`
-- **Neural Nets (LSTM, GRU)**: Grid search over `window`, `hidden_size`, `dropout`; early stopping on validation loss
-- **Train/Val/Test**: Models trained on train, tuned on val, evaluated once on test
+| Library | Purpose |
+|---------|---------|
+| **XGBoost** | Gradient boosted decision trees |
+| **LightGBM** | Fast gradient boosting framework |
+| **PyTorch** | Deep learning (LSTM, GRU) |
+| **torch.nn** | Neural network layers |
+| **torch.optim** | Optimization algorithms (Adam) |
 
-### Ensemble Method
+### Optimization
 
-1. **SLSQP Optimization**: 
-   - Minimize MSE on validation predictions
-   - Constraint: weights sum to 1.0
-   - Uses deviation-from-train-mean reparameterization for numerical stability
-   - Two random starts ensure convergence to global optimum
+| Library | Purpose |
+|---------|---------|
+| **scipy.optimize** | SLSQP convex optimizer |
+| **Custom PSO** | Particle swarm optimization (implemented in `portfolio_mv.py`) |
+| **cvxpy** | Convex optimization (validation/crosscheck) |
 
-2. **Bayesian Bootstrap**:
-   - Resample validation dates (not rows) to respect cross-sectional correlation
-   - 300 Dirichlet draws produce posterior distribution of weights
-   - Posterior mean used as final ensemble weight
+### Visualization
 
-### Safeguards Against Data Leakage
+| Library | Purpose |
+|---------|---------|
+| **matplotlib** | Static plots (IC, training curves, weights) |
+| **seaborn** | Statistical visualization (heatmaps, distributions) |
 
- **Weights fitted on validation only** (test never seen during optimization)  
- **Test data loaded once** at final evaluation step  
- **Alignment by (date, ticker)** keys, never by row position  
-**Chronological split** (no future data in train/val)   **Train-mean computed from train data only**
+### Data Acquisition
 
----
+| Library | Purpose |
+|---------|---------|
+| **yfinance** | Download stock data from Yahoo Finance |
 
-##  Metric Definitions
+### Utilities
 
-| Metric | Definition |
-|--------|-----------|
-| **RMSE** | Root Mean Squared Error of next-day return predictions |
-| **MAE** | Mean Absolute Error |
-| **Dir. Acc.** | % of predictions with correct sign (direction) |
-| **IC Mean** | Mean of daily Spearman rank correlation between predictions and actual returns across 25 stocks |
-| **IC Std** | Standard deviation of daily IC values |
-| **IC Mean/Std** | Information Ratio — signal consistency (higher = more stable) |
-
----
-
-## Key Insights
-
-1. **XGBoost Dominance**: XGBoost achieves the best individual model performance on both validation and test splits, particularly during volatile periods (2022).
-
-2. **Regime Sensitivity**: RMSE drops dramatically from validation (0.0203) to test (0.0150) due to market regime shift — 2022 was a bear market with high volatility, while 2023-2024 was calmer.
-
-3. **Ensemble Value**: The ensemble provides marginal improvement on validation but essentially matches XGBoost on test. This is common when one model dominates — ensemble adds robustness but not substantial performance gain.
-
-4. **Neural Net Early Stopping**: Both LSTM and GRU stop at epoch 1, indicating the 10-feature signal is captured quickly. Further training leads to overfitting.
-
-5. **LightGBM Inversion**: LightGBM had negative IC on validation (signal inverted during 2022 bear market) but recovered on test. This highlights the importance of Bayesian averaging over point estimates.
-
-6. **Weight Uncertainty**: Wide 90% intervals in Bayesian weights ([0%, 100%] for several models) reflect high regime dependence — different models dominate different market conditions.
+| Library | Purpose |
+|---------|---------|
+| **joblib** | Save/load fitted scalers and models |
+| **json** | Store hyperparameters and configurations |
 
 ---
 
----
+## 👥 Contributors
 
-## Collaborators
-## https://github.com/VanshikaSohal
-## https://github.com/gurleen62kaur
+<div align="center">
 
----
+### Project Team
 
-## License
+| Name | GitHub | Role |
+|------|--------|------|
+| **Vanshika Sohal** | [@VanshikaSohal](https://github.com/VanshikaSohal) | Lead Developer |
+| **Gurleen Kaur** | [@gurleen62kaur](https://github.com/gurleen62kaur) | ML Engineer |
 
-This project is for educational and research purposes.
-
----
-
-##  Acknowledgments
-
-
-- Technical indicators implemented with pandas/numpy
-- Ensemble methodology inspired by Bayesian model averaging literature
+</div>
 
 ---
 
-**Last Updated**: November 27, 2026
+## 📄 License
+
+This project is for **educational and research purposes only**. 
+
+**Disclaimer**: This is NOT financial advice. Do not use this system for real trading without:
+- Proper regulatory compliance
+- Risk management systems
+- Professional financial consultation
+- Thorough testing on out-of-sample data
+
+---
+
+## 🙏 Acknowledgments
+
+- **Data Source**: Yahoo Finance via `yfinance` Python library
+- **Inspiration**: Quantitative finance and algorithmic trading literature
+- **Technical Indicators**: Implemented using `ta` library formulas
+- **Ensemble Methodology**: Inspired by Bayesian model averaging research
+- **Portfolio Optimization**: Based on modern portfolio theory (Markowitz)
+
+---
+
+## 📚 References
+
+1. **Machine Learning for Trading**:
+   - Marcos López de Prado. *Advances in Financial Machine Learning* (2018)
+   
+2. **Ensemble Methods**:
+   - L. Breiman. "Bagging Predictors" (1996)
+   - T. Hastie et al. *The Elements of Statistical Learning* (2009)
+
+3. **Portfolio Optimization**:
+   - H. Markowitz. "Portfolio Selection" (1952)
+   - J. Kennedy & R. Eberhart. "Particle Swarm Optimization" (1995)
+
+4. **Technical Analysis**:
+   - J. Murphy. *Technical Analysis of the Financial Markets* (1999)
+
+---
+
+<div align="center">
+
+### 📊 Project Status: Complete ✅
+
+**Last Updated**: December 30, 2024
+
+**Version**: 2.0.0
+
+---
+
+**⭐ Star this repository if you found it helpful!**
+
+**🔗 For questions or collaboration, open an issue or contact contributors.**
+
+</div>
