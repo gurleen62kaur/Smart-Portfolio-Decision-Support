@@ -196,24 +196,31 @@ target = close.pct_change(fill_method=None).shift(-1)
 
 **Feature Categories**:
 
-1. **Momentum Indicators** (5):
+1. **Momentum Indicators** (4):
    - `Momentum_1`: 1-day price momentum
    - `Momentum_5`: 5-day price momentum  
+   - `Momentum_10`: 10-day price momentum
    - `Momentum_20`: 20-day price momentum
-   - `RSI_14`: 14-day Relative Strength Index
-   - `MACD_Line`: MACD indicator
 
-2. **Volatility Indicators** (4):
-   - `Volatility_10`: 10-day rolling standard deviation
-   - `Volatility_20`: 20-day rolling standard deviation
+2. **RSI** (1):
+   - `RSI_14`: 14-day Relative Strength Index
+
+3. **MACD Indicators** (3):
+   - `MACD_Line`: MACD line (EMA12 - EMA26, normalized)
+   - `MACD_Signal`: MACD signal line (9-period EMA of MACD line, normalized)
+   - `MACD_Histogram`: Difference between MACD line and signal (normalized)
+
+4. **Bollinger Bands** (2):
    - `Bollinger_PctB`: Position within Bollinger Bands
    - `Bollinger_Bandwidth`: Width of Bollinger Bands
 
-3. **Volume Indicators** (1):
-   - `Volume_Change`: Daily volume change ratio
+5. **Volatility Indicators** (2):
+   - `Volatility_10`: 10-day rolling standard deviation of returns
+   - `Volatility_20`: 20-day rolling standard deviation of returns
 
-4. **Additional** (4):
-   - Other computed features (dropped after correlation filter)
+6. **Volume Indicators** (2):
+   - `Volume_Change`: Daily volume change ratio
+   - `Volume_Ratio_20`: Volume relative to 20-day rolling mean
 
 **Computation**: All features computed per stock using `pandas` and `ta` libraries.
 
@@ -231,7 +238,9 @@ target = close.pct_change(fill_method=None).shift(-1)
 
 **Threshold**: 0.9 absolute Pearson correlation
 
-**Result**: 4 features dropped due to multicollinearity
+**Result**: **1 feature dropped** due to multicollinearity
+- **Dropped**: `MACD_Signal` (|r| = 0.949 with MACD_Line)
+- **Kept**: `MACD_Line` (higher target correlation)
 
 ![Feature Correlation Heatmap](reports/feature_correlation_heatmap.png)
 
@@ -239,7 +248,7 @@ target = close.pct_change(fill_method=None).shift(-1)
 
 #### Stage 2: XGBoost Importance Ranking
 
-**Method**: Train XGBoost on remaining features, rank by `gain` importance
+**Method**: Train XGBoost on remaining 13 features, rank by `gain` importance, select top 10
 
 **XGBoost Configuration** (for feature selection):
 ```json
@@ -252,27 +261,33 @@ target = close.pct_change(fill_method=None).shift(-1)
 }
 ```
 
+**Result**: **3 features dropped** from bottom of ranking
+- **Dropped**: `Momentum_10`, `MACD_Histogram`, `Volume_Ratio_20`
+
 ![XGBoost Feature Importance](reports/feature_importance.png)
 
 **Final 10 Selected Features** (in importance order):
 
-| Rank | Feature | Type | Description |
-|------|---------|------|-------------|
-| 1 | `Volume_Change` | Volume | Daily volume change ratio |
-| 2 | `Bollinger_PctB` | Volatility | Position within Bollinger Bands |
-| 3 | `Momentum_1` | Momentum | 1-day momentum |
-| 4 | `Volatility_20` | Volatility | 20-day rolling volatility |
-| 5 | `Momentum_20` | Momentum | 20-day momentum |
-| 6 | `RSI_14` | Momentum | 14-day Relative Strength Index |
-| 7 | `Volatility_10` | Volatility | 10-day rolling volatility |
-| 8 | `Momentum_5` | Momentum | 5-day momentum |
-| 9 | `Bollinger_Bandwidth` | Volatility | Bollinger Band width |
-| 10 | `MACD_Line` | Momentum/Trend | MACD indicator |
+| Rank | Feature | Type | Gain Importance | Description |
+|------|---------|------|----------------|-------------|
+| 1 | `Volume_Change` | Volume | 0.1006 | Daily volume change ratio |
+| 2 | `Bollinger_PctB` | Bollinger | 0.0947 | Position within Bollinger Bands |
+| 3 | `Momentum_1` | Momentum | 0.0933 | 1-day momentum |
+| 4 | `Volatility_20` | Volatility | 0.0805 | 20-day rolling volatility |
+| 5 | `Momentum_20` | Momentum | 0.0777 | 20-day momentum |
+| 6 | `RSI_14` | RSI | 0.0745 | 14-day Relative Strength Index |
+| 7 | `Volatility_10` | Volatility | 0.0742 | 10-day rolling volatility |
+| 8 | `Momentum_5` | Momentum | 0.0730 | 5-day momentum |
+| 9 | `Bollinger_Bandwidth` | Bollinger | 0.0708 | Bollinger Band width |
+| 10 | `MACD_Line` | MACD | 0.0680 | MACD indicator |
 
 **Feature Breakdown**:
-- **Momentum**: 5 features (50%)
-- **Volatility**: 4 features (40%)
+- **Momentum**: 3 features (30%)
+- **Volatility**: 2 features (20%)
+- **Bollinger Bands**: 2 features (20%)
 - **Volume**: 1 feature (10%)
+- **RSI**: 1 feature (10%)
+- **MACD**: 1 feature (10%)
 
 ---
 
@@ -391,16 +406,18 @@ All four models predict **next-day returns** (1-day horizon) using the same 10 f
 **Test Results**:
 - RMSE: 0.015010 (best individual model)
 - IC Mean: 0.01564 (best individual model)
-- Directional Accuracy: 53.45%
+- Directional Accuracy: 53.45% (vs. 53.47% for train-mean baseline)
+
+**Note**: The 53% directional accuracy largely reflects the test period's upward bias (stocks rose 53.47% of days). XGBoost captures slightly more signal through its IC (1.56%) but doesn't meaningfully outperform a constant prediction on direction alone.
 
 #### XGBoost Feature Importance
 
 ![XGBoost Feature Importance](reports/xgb_feature_importance.png)
 
 **Top 3 Features by Gain**:
-1. **Momentum_1** (28%): 1-day momentum dominates
-2. **Volume_Change** (18%): Trading volume signals matter
-3. **Volatility_20** (15%): Medium-term volatility is predictive
+1. **Volume_Change** (10.1%): Trading volume signals dominate
+2. **Bollinger_PctB** (9.5%): Position within Bollinger Bands
+3. **Momentum_1** (9.3%): 1-day momentum
 
 #### XGBoost Information Coefficient (Rolling)
 
@@ -411,7 +428,7 @@ All four models predict **next-day returns** (1-day horizon) using the same 10 f
 - IC **recovers** in 2023-2024 test period (bull market)
 - 20-day rolling average shows signal is regime-dependent
 
-**Takeaway**: XGBoost excels in trending markets but struggles during high volatility/uncertainty.
+**Takeaway**: XGBoost performs better in trending markets but struggles during high volatility/uncertainty (2022 bear market).
 
 ---
 
@@ -449,12 +466,7 @@ All four models predict **next-day returns** (1-day horizon) using the same 10 f
 
 ![LightGBM Feature Importance](reports/lgbm_feature_importance.png)
 
-**Top 3 Features by Gain**:
-1. **Volume_Change** (25%): Volume dominates for LightGBM
-2. **Momentum_1** (20%): Short-term momentum
-3. **RSI_14** (12%): Overbought/oversold indicator
-
-**Difference from XGBoost**: LightGBM places more weight on volume, less on volatility.
+**Key Observation**: LightGBM assigns different feature weights than XGBoost, emphasizing volume and momentum differently. However, the model's negative validation IC (-0.88%) suggests it overfit to 2015-2021 patterns that inverted during 2022's regime shift.
 
 #### LightGBM Information Coefficient (Rolling)
 
@@ -636,11 +648,11 @@ Subject to:
 
 | Component | Bayesian Mean | 90% Credible Interval |
 |-----------|---------------|----------------------|
-| XGBoost | **39.2%** | [0%, 100%] |
-| LightGBM | 5.1% | [0%, 43.7%] |
-| LSTM | 9.0% | [0%, 59.6%] |
-| GRU | 22.7% | [0%, 100%] |
-| Train Mean | 24.0% | [0%, 100%] |
+| XGBoost | **38.55%** | [0%, 100%] |
+| LightGBM | 5.13% | [0%, 43.7%] |
+| LSTM | 9.13% | [0%, 59.6%] |
+| GRU | 22.97% | [0%, 100%] |
+| Train Mean | 24.22% | [0%, 100%] |
 
 ![Ensemble Weights](reports/ensemble_weights.png)
 
@@ -652,10 +664,10 @@ Subject to:
 4. **Final predictions use Bayesian mean** for robustness
 
 **Why Such Different Weights?**
-- **SLSQP**: Optimizes on full validation period (2022 bear market) -> XGBoost dominated
-- **Bayesian**: Averages over resampled dates -> captures regime uncertainty -> spreads weight
+- **SLSQP**: Optimizes on full validation period (2022 bear market) -> XGBoost (80.1%) dominated
+- **Bayesian**: Averages over resampled dates -> captures regime uncertainty -> spreads weight (38.55% XGBoost, 24.22% train-mean, 22.97% GRU)
 
-**Mathematical Insight**: Wide intervals justify ensemble approach—no single model always wins.
+**Mathematical Insight**: Wide credible intervals [0%, 100%] justify ensemble approach—no single model consistently dominates across all market regimes.
 
 ---
 
@@ -724,23 +736,24 @@ Where:
 3. **Median rebalance**: Typical middle-of-the-road case
 
 **Key Observations**:
-- PSO converges in ~100-200 iterations
-- Different random seeds (42, 7, 123) produce nearly identical final results
-- PSO reaches within **0.04 bps** of SLSQP optimum on average
+- PSO converges in ~100-200 iterations for most rebalances
+- Seed 42 occasionally stalls short of optimum (e.g., 0.05-0.35 bps gap on harder problems)
+- Seeds 7 and 123 generally converge closer to SLSQP solution
+- Mean gap across all seeds: **0.03 bps** (essentially equivalent)
 
-**Note**: PSO actually runs **75 times** (once every 5 trading days). Only 3 shown for readability. All 75 validated in `pso_vs_slsqp.csv`.
+**Note**: PSO actually runs **75 times** (once every 5 trading days). Only 3 representative dates shown for readability. All 75 rebalances validated in `pso_vs_slsqp.csv`.
 
 #### PSO vs SLSQP Objective Gap
 
 ![PSO vs SLSQP Gap](reports/portfolio/figures/pso_vs_slsqp_gap.png)
 
 **Analysis**:
-- Mean gap: **0.0416 bps** (SLSQP slightly better)
-- Max gap: **0.35 bps** (worst PSO performance)
-- **68 of 75 rebalances**: Gap < 0.05 bps (nearly identical)
-- **7 of 75 rebalances**: PSO actually better than SLSQP
+- Mean gap: **0.0323 bps** (SLSQP slightly better on average)
+- Max gap: **0.346 bps** (worst PSO performance on a difficult problem)
+- **Most rebalances**: Gap < 0.05 bps (nearly identical)
+- **2 of 75 rebalances**: PSO achieves slightly better objective than SLSQP (numerical precision)
 
-**Conclusion**: PSO and SLSQP produce **practically identical** portfolios.
+**Conclusion**: PSO and SLSQP produce **nearly equivalent** portfolios, with SLSQP having a small average advantage (0.03 bps) but PSO occasionally finding marginally better solutions on some problems.
 
 ---
 
