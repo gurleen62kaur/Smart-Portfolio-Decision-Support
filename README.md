@@ -1437,10 +1437,10 @@ python -c "import pandas as pd; print(pd.read_csv('reports/ensemble_metrics.csv'
 
 ### Project Team
 
-| Name | GitHub | Role |
-|------|--------|------|
-| **Vanshika Sohal** | [@VanshikaSohal](https://github.com/VanshikaSohal) | Lead Developer |
-| **Gurleen Kaur** | [@gurleen62kaur](https://github.com/gurleen62kaur) | ML Engineer |
+| Name | GitHub | 
+|------|--------|
+| **Vanshika Sohal** | [@VanshikaSohal](https://github.com/VanshikaSohal)
+| **Gurleen Kaur** | [@gurleen62kaur](https://github.com/gurleen62kaur) 
 
 </div>
 
@@ -1468,23 +1468,6 @@ This project is for **educational and research purposes only**.
 
 ---
 
-## 📚 References
-
-1. **Machine Learning for Trading**:
-   - Marcos López de Prado. *Advances in Financial Machine Learning* (2018)
-   
-2. **Ensemble Methods**:
-   - L. Breiman. "Bagging Predictors" (1996)
-   - T. Hastie et al. *The Elements of Statistical Learning* (2009)
-
-3. **Portfolio Optimization**:
-   - H. Markowitz. "Portfolio Selection" (1952)
-   - J. Kennedy & R. Eberhart. "Particle Swarm Optimization" (1995)
-
-4. **Technical Analysis**:
-   - J. Murphy. *Technical Analysis of the Financial Markets* (1999)
-
----
 
 <div align="center">
 
