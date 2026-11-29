@@ -13,43 +13,43 @@
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
-- [Project Overview](#-project-overview)
-- [End-to-End Workflow](#-end-to-end-workflow)
-- [Dataset Collection](#-dataset-collection)
-- [Data Preprocessing](#-data-preprocessing)
+- [Project Overview](#project-overview)
+- [End-to-End Workflow](#end-to-end-workflow)
+- [Dataset Collection](#dataset-collection)
+- [Data Preprocessing](#data-preprocessing)
   - [Dataset Splitting](#dataset-splitting)
   - [Feature Engineering](#feature-engineering)
   - [Feature Selection](#feature-selection)
   - [Winsorization and Scaling](#winsorization-and-scaling)
-- [Exploratory Data Analysis](#-exploratory-data-analysis)
-- [Machine Learning Models](#-machine-learning-models)
+- [Exploratory Data Analysis](#exploratory-data-analysis)
+- [Machine Learning Models](#machine-learning-models)
   - [XGBoost](#1-xgboost-gradient-boosting)
   - [LightGBM](#2-lightgbm-gradient-boosting)
   - [LSTM](#3-lstm-recurrent-neural-network)
   - [GRU](#4-gru-recurrent-neural-network)
-- [Ensemble Model](#-ensemble-model)
+- [Ensemble Model](#ensemble-model)
   - [SLSQP Optimization](#slsqp-point-estimate)
   - [Bayesian Bootstrap](#bayesian-bootstrap-uncertainty-quantification)
-- [Portfolio Optimization](#-portfolio-optimization)
+- [Portfolio Optimization](#portfolio-optimization)
   - [Optimization Methods](#optimization-methods)
   - [PSO Configuration](#pso-particle-swarm-optimization)
   - [SLSQP Portfolio Optimization](#slsqp-portfolio-optimization)
-- [Backtesting](#-backtesting)
-- [Strategy Comparison](#-strategy-comparison)
-- [Statistical Significance Analysis](#-statistical-significance-analysis)
-- [Market Regime Analysis](#-market-regime-analysis)
-- [Key Results and Findings](#-key-results-and-findings)
-- [Limitations and Future Scope](#-limitations-and-future-scope)
-- [Project Structure](#-project-structure)
-- [Installation and Execution](#-installation-and-execution)
-- [Technologies Used](#-technologies-used)
-- [Contributors](#-contributors)
+- [Backtesting](#backtesting)
+- [Strategy Comparison](#strategy-comparison)
+- [Statistical Significance Analysis](#statistical-significance-analysis)
+- [Market Regime Analysis](#market-regime-analysis)
+- [Key Results and Findings](#key-results-and-findings)
+- [Limitations and Future Scope](#limitations-and-future-scope)
+- [Project Structure](#project-structure)
+- [Installation and Execution](#installation-and-execution)
+- [Technologies Used](#technologies-used)
+- [Contributors](#contributors)
 
 ---
 
-## 🎯 Project Overview
+## Project Overview
 
 ### Problem Statement
 
@@ -80,7 +80,7 @@ Traditional portfolio management relies heavily on historical returns and simple
 
 ---
 
-## 🔄 End-to-End Workflow
+## End-to-End Workflow
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,7 @@ flowchart TD
 
 ---
 
-## 📊 Dataset Collection
+## Dataset Collection
 
 ### Stock Universe
 
@@ -144,13 +144,13 @@ The dataset comprises **25 large-cap U.S. stocks** from various sectors plus the
 
 **Source**: Yahoo Finance via `yfinance` Python library
 
-**Time Period**: February 2, 2015 → December 30, 2024 (~10 years)
+**Time Period**: February 2, 2015 -> December 30, 2024 (~10 years)
 
 **Data Type**: OHLCV (Open, High, Low, Close, Volume) + Adjusted Close
 
 **Raw Data Dimensions**:
 - **Rows**: 2,517 (trading days)
-- **Columns**: 130 (26 stocks × 5 price types)
+- **Columns**: 130 (26 stocks x 5 price types)
 - **File**: `data/raw/stock_data.csv`
 
 **Data Quality**:
@@ -160,7 +160,7 @@ The dataset comprises **25 large-cap U.S. stocks** from various sectors plus the
 
 ---
 
-## 🔧 Data Preprocessing
+## Data Preprocessing
 
 ### Dataset Splitting
 
@@ -168,18 +168,18 @@ The data is split **chronologically** (time-series aware) to prevent lookahead b
 
 | Split | Date Range | Trading Days | Rows (25 stocks) | Purpose |
 |-------|-----------|-------------|------------------|---------|
-| **Train** | 2015-02-02 → 2022-01-04 | 1,745 | 43,625 | Model training |
-| **Validation** | 2022-01-06 → 2023-07-03 | 373 | 9,325 | Hyperparameter tuning & ensemble weights |
-| **Test** | 2023-07-06 → 2024-12-30 | 375 | 9,375 | Final evaluation (never seen) |
-| **Total** | 2015-02-02 → 2024-12-30 | 2,493 | 62,325 | - |
+| **Train** | 2015-02-02 -> 2022-01-04 | 1,745 | 43,625 | Model training |
+| **Validation** | 2022-01-06 -> 2023-07-03 | 373 | 9,325 | Hyperparameter tuning & ensemble weights |
+| **Test** | 2023-07-06 -> 2024-12-30 | 375 | 9,375 | Final evaluation (never seen) |
+| **Total** | 2015-02-02 -> 2024-12-30 | 2,493 | 62,325 | - |
 
 **Split Ratio**: 70% / 15% / 15%
 
 **Key Design Principles**:
-- ✅ **Chronological**: No future data in training
-- ✅ **Date-aligned**: All stocks share the same dates (no missing values)
-- ✅ **Purged boundaries**: Last date of train (2022-01-05) and val (2023-07-05) removed to avoid overlap
-- ✅ **SPY excluded**: SPY is used only as a benchmark, not included in modeling (25 stocks only)
+- [x] **Chronological**: No future data in training
+- [x] **Date-aligned**: All stocks share the same dates (no missing values)
+- [x] **Purged boundaries**: Last date of train (2022-01-05) and val (2023-07-05) removed to avoid overlap
+- [x] **SPY excluded**: SPY is used only as a benchmark, not included in modeling (25 stocks only)
 
 **Target Variable**: Next-day return
 ```python
@@ -329,7 +329,7 @@ joblib.dump(scaler, 'data/processed/long/scaler.joblib')
 
 ---
 
-## 📈 Exploratory Data Analysis
+## Exploratory Data Analysis
 
 ### Per-Stock Statistics
 
@@ -358,7 +358,7 @@ Cross-sectional correlation of daily returns (test period):
 
 ---
 
-## 🤖 Machine Learning Models
+## Machine Learning Models
 
 All four models predict **next-day returns** (1-day horizon) using the same 10 features.
 
@@ -470,15 +470,15 @@ All four models predict **next-day returns** (1-day horizon) using the same 10 f
 
 **What it does**: Processes sequences of past features using memory cells to capture temporal dependencies.
 
-**Input**: 10-day sliding window of 10 features (shape: 10 timesteps × 10 features)  
+**Input**: 10-day sliding window of 10 features (shape: 10 timesteps x 10 features)  
 **Output**: Predicted next-day return
 
 **Architecture**:
 ```
 Input (10, 10) 
-  → LSTM(hidden_size=32, dropout=0.3) 
-  → Dense(1) 
-  → Output (next-day return)
+  -> LSTM(hidden_size=32, dropout=0.3) 
+  -> Dense(1) 
+  -> Output (next-day return)
 ```
 
 **Hyperparameters**:
@@ -533,9 +533,9 @@ Input (10, 10)
 **Architecture**:
 ```
 Input (10, 10) 
-  → GRU(hidden_size=32, dropout=0.1) 
-  → Dense(1) 
-  → Output (next-day return)
+  -> GRU(hidden_size=32, dropout=0.1) 
+  -> Dense(1) 
+  -> Output (next-day return)
 ```
 
 **Hyperparameters**:
@@ -575,7 +575,7 @@ Input (10, 10)
 
 ---
 
-## 🎯 Ensemble Model
+## Ensemble Model
 
 **Purpose**: Combine predictions from 4 ML models + train-mean baseline to improve robustness.
 
@@ -652,14 +652,14 @@ Subject to:
 4. **Final predictions use Bayesian mean** for robustness
 
 **Why Such Different Weights?**
-- **SLSQP**: Optimizes on full validation period (2022 bear market) → XGBoost dominated
-- **Bayesian**: Averages over resampled dates → captures regime uncertainty → spreads weight
+- **SLSQP**: Optimizes on full validation period (2022 bear market) -> XGBoost dominated
+- **Bayesian**: Averages over resampled dates -> captures regime uncertainty -> spreads weight
 
 **Mathematical Insight**: Wide intervals justify ensemble approach—no single model always wins.
 
 ---
 
-## 💼 Portfolio Optimization
+## Portfolio Optimization
 
 **Objective**: Convert predicted returns into portfolio weights (25-stock allocation).
 
@@ -689,8 +689,8 @@ Two optimization algorithms tested: **PSO** (global search) and **SLSQP** (local
 U(w) = w'μ - λ·w'Σw - c·||w - w_prev||₁
 
 Where:
-  μ = 5 × daily_predicted_return  (5-day holding period)
-  Σ = 5 × daily_covariance
+  μ = 5 x daily_predicted_return  (5-day holding period)
+  Σ = 5 x daily_covariance
   λ = 5.0  (risk aversion)
   c = 0.001  (turnover cost penalty)
 ```
@@ -705,7 +705,7 @@ Where:
 | `max_iterations` | **400** | 100 |
 | `random_seed` | 42, 7, 123 | Same |
 
-**Total Evaluations**: 150 × 400 = **60,000 per rebalance**
+**Total Evaluations**: 150 x 400 = **60,000 per rebalance**
 
 **PSO Process**:
 1. Initialize 150 particles randomly (each = portfolio weight vector)
@@ -774,7 +774,7 @@ Subject to: sum(w)=1, 0≤w≤0.20
 
 ---
 
-## 🔄 Backtesting
+## Backtesting
 
 **Purpose**: Evaluate strategies on unseen test data with realistic trading costs.
 
@@ -795,7 +795,7 @@ Day t (index i):
    b. Estimate covariance from past 60 days
    c. Run PSO/SLSQP optimization
    d. Calculate turnover vs. drifted weights
-   e. Pay transaction cost: 10 bps × turnover
+   e. Pay transaction cost: 10 bps x turnover
    f. Execute trades (new weights)
    
 2. Earn return from close of day t to close of day t+1
@@ -804,19 +804,19 @@ Day t (index i):
 ```
 
 **Key Design**:
-- ✅ **No lookahead bias**: Only use data available up to day t
-- ✅ **Realistic costs**: 10 bps per unit turnover (institutional rate)
-- ✅ **Drift between rebalances**: Weights change with stock performance
-- ✅ **First purchase**: Initial allocation costs 10 bps × 1.0 = 10 bps
+- [x] **No lookahead bias**: Only use data available up to day t
+- [x] **Realistic costs**: 10 bps per unit turnover (institutional rate)
+- [x] **Drift between rebalances**: Weights change with stock performance
+- [x] **First purchase**: Initial allocation costs 10 bps x 1.0 = 10 bps
 
 ### Transaction Costs
 
 **Formula**:
 ```
-Cost = 0.0010 × Σ|w_new - w_old|
+Cost = 0.0010 x Σ|w_new - w_old|
 ```
 
-**Example**: If you change 20% of portfolio, cost = 10 bps × 0.20 = 2 bps
+**Example**: If you change 20% of portfolio, cost = 10 bps x 0.20 = 2 bps
 
 **Total Cost Paid** (PSO+Ensemble): **1.51%** over 1.5 years
 
@@ -830,11 +830,11 @@ Cost = 0.0010 × Σ|w_new - w_old|
 - **MinVar**: Moderate turnover (~10%) as covariance changes
 - **Spikes**: Large rebalances during market regime shifts
 
-**Trade-off**: Higher turnover → capture more signal but pay more costs.
+**Trade-off**: Higher turnover -> capture more signal but pay more costs.
 
 ---
 
-## 📊 Strategy Comparison
+## Strategy Comparison
 
 **6 Strategies Evaluated**:
 
@@ -868,7 +868,7 @@ Cost = 0.0010 × Σ|w_new - w_old|
 - Both **underperform 1/N and SPY**
 
 #### 3. High Turnover Hurts
-- ML strategies: **10× turnover** vs 1/N
+- ML strategies: **10x turnover** vs 1/N
 - Costs eat **1.5%** annually vs 0.26% for 1/N
 
 #### 4. SLSQP > PSO
@@ -894,7 +894,7 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 ---
 
-## 📉 Statistical Significance Analysis
+## Statistical Significance Analysis
 
 **Question**: Are performance differences statistically significant or just noise?
 
@@ -910,11 +910,11 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 | Comparison | Sharpe Diff | 95% CI Low | 95% CI High | p-value | Significant? |
 |------------|-------------|------------|-------------|---------|--------------|
-| PSO vs **SLSQP** | **-0.169** | **-0.308** | **-0.043** | **0.0106** | **✅ YES** |
-| PSO vs 1/N | -0.469 | -1.226 | 0.297 | 0.2282 | ❌ No |
-| PSO vs MinVar | +0.390 | -0.345 | 1.161 | 0.3142 | ❌ No |
-| PSO vs ClassicalMV | -0.409 | -1.807 | 1.105 | 0.5920 | ❌ No |
-| PSO vs SPY | -0.144 | -1.384 | 1.099 | 0.8126 | ❌ No |
+| PSO vs **SLSQP** | **-0.169** | **-0.308** | **-0.043** | **0.0106** | **YES** |
+| PSO vs 1/N | -0.469 | -1.226 | 0.297 | 0.2282 | No |
+| PSO vs MinVar | +0.390 | -0.345 | 1.161 | 0.3142 | No |
+| PSO vs ClassicalMV | -0.409 | -1.807 | 1.105 | 0.5920 | No |
+| PSO vs SPY | -0.144 | -1.384 | 1.099 | 0.8126 | No |
 
 ### Bootstrap Confidence Intervals
 
@@ -931,7 +931,7 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 ---
 
-## 🌦️ Market Regime Analysis
+## Market Regime Analysis
 
 **Motivation**: Average Sharpe over all 375 days can hide regime-dependent performance.
 
@@ -966,22 +966,22 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 ### Critical Insights
 
-#### 1. High Volatility → ML Excels
+#### 1. High Volatility -> ML Excels
 - **PSO Sharpe: 2.894** (excellent)
 - ML predictions capture signals during turbulent periods
 - All strategies perform well (high vol = more opportunities)
 
-#### 2. Low Volatility → ML Struggles
+#### 2. Low Volatility -> ML Struggles
 - **PSO Sharpe: 0.775** (poor)
-- Calm markets → less signal to exploit
+- Calm markets -> less signal to exploit
 - ClassicalMV wins (defensive allocation)
 
-#### 3. Up Market → ML Competitive
+#### 3. Up Market -> ML Competitive
 - **PSO Sharpe: 1.934** (good)
 - Rising tide lifts all boats
 - 1/N edges ahead (simplicity wins)
 
-#### 4. Down Market → ML Loses Money ⚠️
+#### 4. Down Market -> ML Loses Money [WARNING]
 - **PSO Return: -5.68%** (negative!)
 - **PSO Sharpe: -0.424** (worst performer)
 - ClassicalMV thrives (defensive allocation)
@@ -999,7 +999,7 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 ---
 
-## 🎯 Key Results and Findings
+## Key Results and Findings
 
 ### Model Performance
 
@@ -1007,14 +1007,14 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 | Model | IC Mean | IC Std | IC Ratio | Rank |
 |-------|---------|--------|----------|------|
-| **XGBoost** | **0.01564** | 0.2405 | **0.0650** | 🥇 1st |
-| **LSTM** | 0.01363 | 0.2583 | 0.0528 | 🥈 2nd |
-| **LightGBM** | 0.01073 | 0.2356 | 0.0456 | 🥉 3rd |
-| **GRU** | -0.00376 | 0.2383 | -0.0158 | ❌ 4th |
+| **XGBoost** | **0.01564** | 0.2405 | **0.0650** | 1st |
+| **LSTM** | 0.01363 | 0.2583 | 0.0528 | 2nd |
+| **LightGBM** | 0.01073 | 0.2356 | 0.0456 | 3rd |
+| **GRU** | -0.00376 | 0.2383 | -0.0158 | 4th |
 
 **Findings**:
 - **XGBoost dominates**: Best IC, best IC ratio
-- **LightGBM recovered**: Negative IC on validation → positive on test
+- **LightGBM recovered**: Negative IC on validation -> positive on test
 - **GRU adds noise**: Negative IC on test (should be excluded)
 - **Ensemble doesn't improve**: IC 0.0069 (worse than XGBoost alone)
 
@@ -1024,25 +1024,25 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 | Rank | Strategy | Sharpe | Comment |
 |------|----------|--------|---------|
-| 🥇 1 | **1/N** | 2.068 | Simple wins |
-| 🥈 2 | **ClassicalMV** | 2.008 | High return, high risk |
-| 🥉 3 | **SLSQP+Ensemble** | 1.769 | Best ML strategy |
+| 1 | **1/N** | 2.068 | Simple wins |
+| 2 | **ClassicalMV** | 2.008 | High return, high risk |
+| 3 | **SLSQP+Ensemble** | 1.769 | Best ML strategy |
 | 4 | **SPY** | 1.744 | Benchmark |
 | 5 | **PSO+Ensemble** | 1.600 | ML underperforms |
 | 6 | **MinVar** | 1.210 | Low risk, low return |
 
 **Key Insights**:
 
-1. **Simple strategies win**: 1/N achieves best Sharpe with 10× lower costs
+1. **Simple strategies win**: 1/N achieves best Sharpe with 10x lower costs
 2. **ML adds complexity without benefit**: Can't justify 1.5% annual costs
 3. **SLSQP > PSO**: Statistically significant (p=0.0106)
 4. **Regime dependence**: ML excels in high vol, fails in low vol/down markets
 
 ### Statistical Validation
 
-- ✅ **SLSQP vs PSO**: Significant difference (p=0.0106)
-- ❌ **ML vs Benchmarks**: Not significant (p>0.20)
-- ⚠️ **Short test period**: Only 1.5 years limits statistical power
+- [x] **SLSQP vs PSO**: Significant difference (p=0.0106)
+- [ ] **ML vs Benchmarks**: Not significant (p>0.20)
+- [!] **Short test period**: Only 1.5 years limits statistical power
 
 ### Ensemble Weights
 
@@ -1058,19 +1058,19 @@ Cost = 0.0010 × Σ|w_new - w_old|
 
 ---
 
-## ⚠️ Limitations and Future Scope
+## Limitations and Future Scope
 
 ### Current Limitations
 
 #### 1. **Data and Sample Size**
-- **Short test period**: Only 1.5 years (375 days) → low statistical power
-- **Limited stocks**: 25 large-cap stocks → no small-cap exposure
-- **Single asset class**: Equities only → no bonds, commodities, crypto
+- **Short test period**: Only 1.5 years (375 days) -> low statistical power
+- **Limited stocks**: 25 large-cap stocks -> no small-cap exposure
+- **Single asset class**: Equities only -> no bonds, commodities, crypto
 
 #### 2. **Model Architecture**
-- **Shallow features**: Only 10 technical indicators → missing fundamental data
+- **Shallow features**: Only 10 technical indicators -> missing fundamental data
 - **1-day horizon**: Predicts next day, not 5-day holding period directly
-- **GRU noise**: GRU has negative IC → should be excluded or retrained
+- **GRU noise**: GRU has negative IC -> should be excluded or retrained
 - **Early stopping at epoch 1**: Neural nets may need more sophisticated architecture
 
 #### 3. **Ensemble Method**
@@ -1079,14 +1079,14 @@ Cost = 0.0010 × Σ|w_new - w_old|
 - **Validation-only fitting**: 2022 bear market not representative of 2023-2024 bull
 
 #### 4. **Portfolio Optimization**
-- **High turnover**: 10× more than 1/N → eats into returns
+- **High turnover**: 10x more than 1/N -> eats into returns
 - **Static constraints**: 20% max weight may be too restrictive
 - **No transaction cost optimization**: Could reduce turnover explicitly
 - **5-day rebalancing**: May be too frequent given prediction horizon
 
 #### 5. **Backtesting**
 - **Overfitting risk**: Hyperparameters tuned on validation, not cross-validated
-- **Regime bias**: Test period (2023-2024) is bull market → favors aggressive strategies
+- **Regime bias**: Test period (2023-2024) is bull market -> favors aggressive strategies
 - **Missing factors**: No accounting for market impact, bid-ask spread, partial fills
 
 ### Future Improvements
@@ -1122,35 +1122,35 @@ Cost = 0.0010 × Σ|w_new - w_old|
 ```
 Smart-Portfolio-Decision-Support/
 │
-├── 📂 data/
-│   ├── 📂 raw/
+├── data/
+│   ├── raw/
 │   │   └── stock_data.csv                    # Raw OHLCV data (2,517 × 130)
 │   │
-│   ├── 📂 processed/
+│   ├── processed/
 │   │   ├── train_long.csv                    # Unscaled train (43,625 rows)
 │   │   ├── val_long.csv                      # Unscaled validation (9,325 rows)
 │   │   ├── test_long.csv                     # Unscaled test (9,375 rows)
-│   │   └── 📂 long/
+│   │   └── long/
 │   │       ├── train_scaled.csv              # Scaled train features
 │   │       ├── val_scaled.csv                # Scaled validation features
 │   │       ├── test_scaled.csv               # Scaled test features
 │   │       └── scaler.joblib                 # Fitted StandardScaler
 │   │
-│   └── 📂 predictions/
+│   └── predictions/
 │       ├── xgb_{val,test}.csv                # XGBoost predictions
 │       ├── lgbm_{val,test}.csv               # LightGBM predictions
 │       ├── lstm_{val,test}.csv               # LSTM predictions
 │       ├── gru_{val,test}.csv                # GRU predictions
 │       └── ensemble_{val,test}.csv           # Final ensemble predictions
 │
-├── 📂 notebooks/
+├── notebooks/
 │   ├── 02_xgboost.ipynb                      # XGBoost training
 │   ├── 03_lstm.ipynb                         # LSTM training
 │   ├── 04_gru.ipynb                          # GRU training
 │   ├── 05_lightgbm.ipynb                     # LightGBM training
 │   └── 06_ensemble_blending.ipynb            # Ensemble (SLSQP + Bayesian)
 │
-├── 📂 src/
+├── src/
 │   ├── build_dataset.py                      # Build long-format dataset
 │   ├── select_features.py                    # Feature selection (14→10)
 │   ├── winsorize_features.py                 # Outlier clipping
@@ -1163,15 +1163,15 @@ Smart-Portfolio-Decision-Support/
 │   ├── portfolio_stats.py                    # Bootstrap statistics
 │   └── portfolio_control.py                  # Control experiments
 │
-├── 📂 reports/
-│   ├── 📊 Model Metrics
+├── reports/
+│   ├── Model Metrics
 │   │   ├── xgb_metrics.csv                   # XGBoost performance
 │   │   ├── lgbm_metrics.csv                  # LightGBM performance
 │   │   ├── lstm_metrics.csv                  # LSTM performance
 │   │   ├── gru_metrics.csv                   # GRU performance
 │   │   └── ensemble_metrics.csv              # Ensemble performance
 │   │
-│   ├── 🎨 Model Visualizations
+│   ├── Model Visualizations
 │   │   ├── xgb_feature_importance.png        # XGBoost feature ranking
 │   │   ├── xgb_ic_rolling.png                # XGBoost IC over time
 │   │   ├── lgbm_feature_importance.png       # LightGBM feature ranking
@@ -1188,8 +1188,8 @@ Smart-Portfolio-Decision-Support/
 │   │   ├── feature_correlation_heatmap.png   # Feature correlation matrix
 │   │   └── feature_importance.png            # Aggregated importance
 │   │
-│   └── 📂 portfolio/
-│       ├── 📊 Performance Metrics
+│   └── portfolio/
+│       ├── Performance Metrics
 │       │   ├── metrics_net.csv               # Net returns (after costs)
 │       │   ├── metrics_gross.csv             # Gross returns (before costs)
 │       │   ├── weights.csv                   # Daily portfolio weights (75 dates)
@@ -1199,7 +1199,7 @@ Smart-Portfolio-Decision-Support/
 │       │   ├── regime_analysis.csv           # Performance by regime
 │       │   └── bootstrap_sharpe_diff.csv     # Statistical tests
 │       │
-│       └── 📂 figures/
+│       └── figures/
 │           ├── cumulative_and_drawdown.png   # Returns & drawdowns
 │           ├── pso_convergence.png           # PSO convergence (3 dates)
 │           ├── pso_vs_slsqp_gap.png          # Objective gap over time
@@ -1224,7 +1224,7 @@ Smart-Portfolio-Decision-Support/
 
 ---
 
-## 🚀 Installation and Execution
+## Installation and Execution
 
 ### Prerequisites
 
@@ -1380,7 +1380,7 @@ python -c "import pandas as pd; print(pd.read_csv('reports/ensemble_metrics.csv'
 
 ---
 
-## 🛠️ Technologies Used
+## Technologies Used
 
 ### Core Libraries
 
@@ -1431,7 +1431,7 @@ python -c "import pandas as pd; print(pd.read_csv('reports/ensemble_metrics.csv'
 
 ---
 
-## 👥 Contributors
+## Contributors
 
 <div align="center">
 
@@ -1446,7 +1446,7 @@ python -c "import pandas as pd; print(pd.read_csv('reports/ensemble_metrics.csv'
 
 ---
 
-## 📄 License
+##  License
 
 This project is for **educational and research purposes only**. 
 
@@ -1458,7 +1458,7 @@ This project is for **educational and research purposes only**.
 
 ---
 
-## 🙏 Acknowledgments
+##  Acknowledgments
 
 - **Data Source**: Yahoo Finance via `yfinance` Python library
 - **Inspiration**: Quantitative finance and algorithmic trading literature
@@ -1468,19 +1468,8 @@ This project is for **educational and research purposes only**.
 
 ---
 
+Star this repository if you found it helpful!
 
-<div align="center">
-
-### 📊 Project Status: Complete ✅
-
-**Last Updated**: December 30, 2024
-
-**Version**: 2.0.0
-
----
-
-**⭐ Star this repository if you found it helpful!**
-
-**🔗 For questions or collaboration, open an issue or contact contributors.**
+For questions or collaboration, open an issue or contact contributors.
 
 </div>
