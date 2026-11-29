@@ -1130,8 +1130,7 @@ Cost = 0.0010 x Σ|w_new - w_old|
 
 ---
 
-## 📁 Project Structure
-
+##  Project Structure
 ```
 Smart-Portfolio-Decision-Support/
 │
